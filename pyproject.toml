@@ -1,5 +1,20 @@
 [project]
-name = "fde-project"
+name = "invoice-assurance"
 version = "0.1.0"
-requires-python = ">=3.14"
-dependencies = []
+description = "Invoice & Contract Assurance (Procure-to-Pay) with a custom MCP server. See docs/PLAN.md."
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic-settings>=2.6"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+only-include = ["src"]
+sources = ["src"]

@@ -1,0 +1,712 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-24T18:39:11.457348+00:00",
+  "files": {
+    "docs/PLAN.md": {
+      "overview": "The approved master plan for the Invoice & Contract Assurance (Procure-to-Pay) solution and its custom MCP server. It defines the vision, scope, architecture, data plan, MCP tool contracts, prompt and security strategy, evaluation gates, milestones and a progress log. Since the new build has almost no code yet, this document is the primary map of where the project is going and is the first stop of the tour.",
+      "sections": [
+        {
+          "title": "Header and guiding principle",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "Records the plan version, its approval status and the owner-locked principle: validate the solution, not the volume of data. It links to the two research documents (dataset memo and competitor teardown) that fed the plan. The note that no code is written before approval explains why the repo is mostly docs at this stage.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Vision, personas and metrics",
+          "lineRange": [
+            11,
+            40
+          ],
+          "explanation": "States the goal (check every supplier invoice before payment) and the demo customer, Wide World Importers. A persona table ties each AP role to its pain and benefit. The success-metric table sets hard gates of zero unsafe auto-approvals and zero successful prompt injections, plus accuracy, latency and cost targets that are refined in section 8.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Scope, assumptions and risks",
+          "lineRange": [
+            42,
+            90
+          ],
+          "explanation": "Lists what is in scope (mailbox intake, invoice reading, deterministic checks, human-approved decisions, chat, custom MCP server, multi-tenancy, eval harness, minimal UI) and what is out (moving money, real mailbox or ERP write-back, SSO). Assumptions fix key choices such as SQL Server for the read-only ERP, Postgres with pgvector for app data, and Python 3.12 via uv. The risk table pairs each risk, such as prompt injection or generator bias, with a concrete mitigation.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Architecture and design rules",
+          "lineRange": [
+            92,
+            190
+          ],
+          "explanation": "A Mermaid flowchart shows simulated customer systems feeding a data layer, a deterministic core (checks engine and decision policy), the MCP server with its tool families, an agent layer with guardrails, the UI and observability. The five design rules are the heart of the plan: the LLM explains while code decides money, the agent never touches a database directly, the tenant comes from auth context, humans approve, and the system fails closed. The proposed folder layout marks which directories are new and which are reused.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Data plan",
+          "lineRange": [
+            192,
+            240
+          ],
+          "explanation": "Defines the data sources (WWI as the ERP backbone, generated documents, OFAC, and several external sets used only for evaluation) with their licenses. The canonical Postgres model stores provenance (page, bbox, confidence, span) for every extracted field and uses an append-only, hash-chained audit table. Generation favors scenario coverage over volume, with a seeded generator, injected exception types and a ground-truth file; ERP facts are read live through the adapter, never copied.",
+          "tourOrder": 1
+        },
+        {
+          "title": "MCP server specification",
+          "lineRange": [
+            242,
+            314
+          ],
+          "explanation": "Specifies stdio and Streamable HTTP transports using the official MCP Python SDK. Each tool family (intake, invoice, contract, erp, vendor, assurance/case, audit) has a typed input, output, scope, error codes and idempotency rules, with a shared error envelope. Notably, tenant_id is never a tool argument, write tools are idempotent by key, and case.decide requires a human-only decide scope. Security, semver-based versioning with schema snapshots, and a layered test plan complete the spec.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Prompting and enterprise checklist",
+          "lineRange": [
+            316,
+            356
+          ],
+          "explanation": "The prompt plan uses versioned prompt files, tool-use rules, Pydantic-validated structured output, and guardrails such as the money guard and citation check. Prompt-injection defense is layered: documents are labelled untrusted, values are grounded by reference rather than copied by the model, suspicious documents are held, and humans approve. The enterprise checklist covers secrets (including rotating previously committed passwords), PII, least privilege, logging, tracing, reliability, cost, config, CI and Docker.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Evaluation plan",
+          "lineRange": [
+            358,
+            406
+          ],
+          "explanation": "Lists the evaluation sets (frozen scenario split, golden Q&A, security attacks plus benign look-alikes, and external datasets) and what each measures. The CI gate fails the build on any unsafe auto-approval, successful attack or cross-tenant leak, and sets thresholds for accuracy, hallucination, latency and cost. Regression discipline keeps the test split frozen and hashed so prompts are never tuned against it.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Milestones, demo and open questions",
+          "lineRange": [
+            408,
+            453
+          ],
+          "explanation": "Breaks the work into shippable milestones M0 to M8, each with acceptance criteria and an estimate. A five-minute demo script shows the intended end-to-end story, including an injection attempt being held. The open-questions table records the owner's decisions, such as moving the old code to legacy/ instead of deleting it.",
+          "tourOrder": 1
+        },
+        {
+          "title": "Agent skills and progress log",
+          "lineRange": [
+            455,
+            499
+          ],
+          "explanation": "Documents which Claude Code skills support each milestone and which needs had no credible skill, so the team builds its own. The progress log at the end tracks completed steps with proof, showing M0 is underway: the legacy move and the Python 3.12 pin with a first passing test.",
+          "tourOrder": 1
+        }
+      ]
+    },
+    "docs/competitor_teardown.md": {
+      "overview": "A research note reviewing three open-source accounts-payable agent repositories, checked against their source code rather than their READMEs. It compares them across maturity, LLM role, matching, duplicates, MCP support, audit and injection defense, then lists the ideas the project adopts and the gaps it aims to fill. Many of PLAN.md's design rules trace directly back to this document.",
+      "sections": [
+        {
+          "title": "Comparison matrix",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "A side-by-side table of invoice-ap-agent, ledgic and praetor. It highlights that all three let the LLM extract while code decides money, that only ledgic has an MCP server, row-level security and a hash-chained audit, and that praetor has the strongest prompt-injection defense. The note that no competitor code was run is a deliberate safety and rigor choice.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Ideas to adopt",
+          "lineRange": [
+            21,
+            35
+          ],
+          "explanation": "Fourteen concrete practices taken from the competitors, each attributed to its source repo. Examples include a CI gate on unsafe auto-approvals, the money guard, tenant injection from auth context, hashed scoped MCP tokens, reference-not-value grounding and failing closed. These map onto the design rules and guardrails in PLAN.md sections 3, 5 and 6.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Differentiation gaps",
+          "lineRange": [
+            37,
+            44
+          ],
+          "explanation": "Lists what none of the three repos do and where this project aims to stand out: OFAC sanctions screening, contract-term compliance with page citations, a multi-format inbox, one MCP tool family per input type, a real (not simulated) golden-set evaluation, broad injection testing and observability.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "docs/dataset_decision_memo.md": {
+      "overview": "An earlier research memo comparing public datasets for the Invoice & Contract Assurance problem, with verified sizes, record counts and licenses. Its status banner says it is superseded for the core dataset: Wide World Importers became the ERP backbone, and these public sets are kept only for external validation. It still documents useful pipeline design ideas, such as layered ingestion, idempotency and lineage.",
+      "sections": [
+        {
+          "title": "Superseded status and problem",
+          "lineRange": [
+            1,
+            9
+          ],
+          "explanation": "The banner at the top records the locked decision to use Wide World Importers plus a scenario generator, keeping the public datasets as validation-only. The problem statement names the goal and users. The note about a license correction for FATURA shows the memo was revised as facts were checked.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Verified dataset facts",
+          "lineRange": [
+            11,
+            25
+          ],
+          "explanation": "A table of nine candidate sources (CUAD, BPI 2019, FATURA, RVL-CDIP, CORD, DocILE, OFAC, SEC financial data, USAspending) with role, format, size, records, license and download link. Licensing flags matter here, for example RVL-CDIP and DocILE are research-only. The closing note points out that CUAD parties link to SEC filers through a real key.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Laptop-scale footprint",
+          "lineRange": [
+            27,
+            38
+          ],
+          "explanation": "Estimates how much of each source to take and its disk size, keeping the core under about 2 to 2.5 GB. This reflects the plan's principle of validating the solution rather than chasing data volume.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Pipeline design",
+          "lineRange": [
+            40,
+            66
+          ],
+          "explanation": "Proposes a medallion-style pipeline: immutable source downloads with a checksum manifest, raw files, typed staging tables with lineage columns, curated Postgres schemas, a linking layer, and read-only serving views that are the only objects the MCP server can read. A per-source table gives ingest method, transforms and validation checks. Cross-cutting rules require idempotent steps, binaries kept on disk, a generated attribution file and a golden set built from labels, never hand-typed.",
+          "tourOrder": 2
+        },
+        {
+          "title": "Open flags",
+          "lineRange": [
+            68,
+            73
+          ],
+          "explanation": "Outstanding license and data questions to confirm on first download, such as research-only terms and anonymized BPI amounts that support relative comparisons only.",
+          "tourOrder": 2
+        }
+      ]
+    },
+    "pyproject.toml": {
+      "overview": "The PEP 621 project file for the new invoice-assurance build. It pins Python 3.12, declares no runtime dependencies yet, adds pytest as the only dev dependency and points pytest at tests/. Its minimal content reflects that the project is at milestone M0, the foundation stage.",
+      "sections": [
+        {
+          "title": "Project metadata",
+          "lineRange": [
+            1,
+            6
+          ],
+          "explanation": "Declares the package name, version and a description that points readers to docs/PLAN.md. requires-python is pinned to >=3.12,<3.13 because the plan found Python 3.14 too new for several dependencies. The empty dependencies list shows no runtime code has been added yet.",
+          "tourOrder": 3
+        },
+        {
+          "title": "Dev dependencies and pytest",
+          "lineRange": [
+            8,
+            12
+          ],
+          "explanation": "Uses a PEP 735 [dependency-groups] table (as uv supports) to add pytest as a dev-only dependency. The [tool.pytest.ini_options] table sets testpaths to tests/, keeping test configuration in the same file instead of a separate pytest.ini.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    ".ua/config.json": {
+      "overview": "A one-line settings file for the Understand-Anything tool that generates this knowledge graph and tour. It is tooling configuration, not part of the invoice-assurance application.",
+      "sections": [
+        {
+          "title": "Tool settings",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "Turns on automatic graph updates and sets the output language to English. Nothing in the application reads this file.",
+          "tourOrder": 3
+        }
+      ]
+    },
+    "legacy/README.md": {
+      "overview": "A short note explaining the legacy/ folder: the project's first version, a cold-chain logistics prototype built on a LangGraph agent with Pinecone SOP search. It is kept for reference only, is not part of the new build described in PLAN.md, and will not run unchanged from its new location.",
+      "sections": [
+        {
+          "title": "Archive notice",
+          "lineRange": [
+            1,
+            5
+          ],
+          "explanation": "States what the archived code is, that it is separate from the Invoice & Contract Assurance build, and that internal paths still assume the old layout. That last point matters: modules such as ui.py and orchestrator.py import from src., which no longer resolves under legacy/.",
+          "tourOrder": 4
+        },
+        {
+          "title": "Leaked credentials warning",
+          "lineRange": [
+            7,
+            7
+          ],
+          "explanation": "Warns that an archived runbook contains database passwords committed to git. They are to be treated as leaked, rotated in milestone M0 and never reused, which ties into the secrets item of PLAN.md's enterprise checklist.",
+          "tourOrder": 4
+        }
+      ]
+    },
+    "legacy/src/ui.py": {
+      "overview": "The Streamlit entry point of the legacy cold-chain prototype. It offers a dispatch chat console that streams events from the LangGraph agent, shows each tool call and result, and writes an audit trail to SQL Server, plus an admin view that reads those audit logs. It sits at the top of the ui -> orchestrator -> agent_tools chain.",
+      "sections": [
+        {
+          "title": "Imports and path setup",
+          "lineRange": [
+            1,
+            25
+          ],
+          "explanation": "Resolves the project root from the file location and inserts it into sys.path so that from src.orchestrator import fde_agent works, then loads .env. This sys.path manipulation is why the file no longer runs from legacy/ without changes. Importing the orchestrator also compiles the agent graph and loads tools at import time.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Audit log engine",
+          "lineRange": [
+            27,
+            65
+          ],
+          "explanation": "Builds an ODBC connection string from environment variables for the agent's SQL Server login and creates a SQLAlchemy engine. write_audit_log inserts a row into FDE_VIEWS.AgentAuditLog with parameter binding. Failures are printed and swallowed, so a broken audit write never interrupts the chat, at the cost of silently losing audit records. The connection disables encryption and trusts the server certificate, which suits a local demo only.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Page config and session state",
+          "lineRange": [
+            67,
+            94
+          ],
+          "explanation": "Sets the wide page layout and injects a dark theme via raw CSS. Each browser session gets a UUID thread_id in st.session_state; it is passed as the LangGraph thread_id so the in-memory checkpointer keeps separate conversation history per user. ui_messages stores the rendered chat history because Streamlit reruns the whole script on every interaction.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Sidebar navigation",
+          "lineRange": [
+            96,
+            113
+          ],
+          "explanation": "Renders a logo, a radio switch between the dispatch console and the audit-log view, and session details. The purge button clears messages and issues a new thread_id, which effectively starts a fresh agent conversation, then calls st.rerun().",
+          "tourOrder": 5
+        },
+        {
+          "title": "Chat history and agent streaming",
+          "lineRange": [
+            115,
+            155
+          ],
+          "explanation": "In dispatch mode it first replays stored messages, including expandable traces of tool inputs and outputs. When the user submits a query, it calls fde_agent.stream with stream_mode='updates', which yields one event per graph node as it finishes, so progress can be shown live inside an st.status box.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Handling reasoner and tool events",
+          "lineRange": [
+            156,
+            227
+          ],
+          "explanation": "For reasoner events it shows each requested tool call and its arguments, and captures the final text answer; for tools events it shows each ToolMessage's raw output. Every step is appended to a trace list and written to the audit log. If no final text arrives, an error fallback is shown instead of saving an assistant message.",
+          "tourOrder": 5
+        },
+        {
+          "title": "Admin audit-log viewer",
+          "lineRange": [
+            229,
+            297
+          ],
+          "explanation": "A form asks for admin credentials and compares them to values in the environment, then opens a separate admin connection and reads the audit table into a pandas DataFrame for display. The comparison is a plain equality check and the admin user name is prefilled from the environment, which is acceptable for a prototype but not a real authorization layer. PLAN.md replaces this with scoped tokens and a hash-chained audit trail.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "legacy/.streamlit/config.toml": {
+      "overview": "Streamlit server configuration for the legacy prototype UI. It only disables the file watcher.",
+      "sections": [
+        {
+          "title": "Disable file watcher",
+          "lineRange": [
+            1,
+            2
+          ],
+          "explanation": "Setting fileWatcherType to none stops Streamlit from watching source files and rerunning on change. A likely reason is avoiding watcher overhead or errors from large ML libraries such as torch, though the file itself does not say why.",
+          "tourOrder": 5
+        }
+      ]
+    },
+    "legacy/src/orchestrator.py": {
+      "overview": "Builds the legacy LangGraph agent. It chooses an OpenAI, DeepSeek or local Ollama chat model from environment settings, binds the three agent tools, and compiles a state graph that loops between a reasoning node and a tool node, with an in-memory checkpointer. ui.py imports the compiled fde_agent; running the file directly starts a terminal chat loop.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [
+            1,
+            11
+          ],
+          "explanation": "Pulls in LangChain message types and the LangGraph building blocks: StateGraph, the add_messages reducer, the prebuilt ToolNode and tools_condition, and MemorySaver for checkpoints.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Path setup and agent state",
+          "lineRange": [
+            13,
+            27
+          ],
+          "explanation": "Adds the project root to sys.path so it can import the tools from src.agent_tools, then loads .env. AgentState is a TypedDict with one messages field annotated with add_messages, so each node's returned messages are appended to the history rather than replacing it.",
+          "tourOrder": 6
+        },
+        {
+          "title": "LLM provider factory",
+          "lineRange": [
+            29,
+            63
+          ],
+          "explanation": "Reads the Agent_llm environment variable to pick a model: OpenAI gpt-4o, DeepSeek through the OpenAI-compatible client with a custom base URL, or a local Ollama qwen2.5 model as the default. All use temperature 0 for more repeatable output. The chosen model gets the three tools via bind_tools, which sends their schemas to the model. Note the DeepSeek print message names a different model than the one actually configured.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Graph assembly",
+          "lineRange": [
+            65,
+            81
+          ],
+          "explanation": "reasoning_node invokes the tool-bound model on the full message history. The graph wires START to the reasoner, uses tools_condition to route to the tools node when the model requested tool calls (or to END otherwise), and sends tool results back to the reasoner. Compiling with MemorySaver keeps state per thread_id in process memory only, so history is lost on restart.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Terminal chat loop",
+          "lineRange": [
+            83,
+            119
+          ],
+          "explanation": "When run as a script, it loads the system prompt from src/prompts/system_prompt.txt (with a generic fallback if missing), seeds a fixed thread with it, then reads user input in a loop and streams updates node by node. Note that the Streamlit UI does not send this system prompt, so the persona only applies in this terminal mode.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "legacy/src/prompts/system_prompt.txt": {
+      "overview": "The system prompt for the legacy agent's terminal mode. It gives the model a logistics data-scientist persona, prescribes the order in which to call the three tools, and fixes a business report format for the final answer.",
+      "sections": [
+        {
+          "title": "Persona and tool order",
+          "lineRange": [
+            1,
+            7
+          ],
+          "explanation": "Casts the model as a senior data scientist helping stakeholders chat with cold-chain data. The operational flow names each tool explicitly (telemetry database, corridor conditions, SOP search) and the order to call them, which steers tool selection more reliably than leaving it to the model.",
+          "tourOrder": 6
+        },
+        {
+          "title": "Required output format",
+          "lineRange": [
+            9,
+            28
+          ],
+          "explanation": "Demands a fixed three-part report: executive summary, a telemetry and environment table, and an action plan with an SOP citation. It forbids raw JSON or tool dumps. The citation requirement foreshadows the stricter, code-checked citation guardrail planned in PLAN.md.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "legacy/requirements.txt": {
+      "overview": "Pinned Python dependencies for the legacy prototype. It covers the LangChain and LangGraph agent stack, Pinecone and embedding models, SQL Server access, and the Streamlit UI. The new build uses pyproject.toml and uv instead.",
+      "sections": [
+        {
+          "title": "Pinned packages",
+          "lineRange": [
+            1,
+            23
+          ],
+          "explanation": "Exact versions are pinned for reproducibility. Key groups are langgraph, langchain-openai, langchain-community and langchain-pinecone for the agent and retrieval; sentence-transformers, langchain-huggingface and torch for local embeddings; SQLAlchemy and pyodbc for SQL Server; and streamlit, pandas and altair for the UI. Some packages, such as faiss-cpu and scikit-learn, are not used by the three source files in this tour.",
+          "tourOrder": 6
+        }
+      ]
+    },
+    "legacy/src/agent_tools.py": {
+      "overview": "Defines the three LangChain tools the legacy agent can call: a SQL Server telemetry query, a weather lookup for shipping corridors, and an SOP search over a Pinecone index. Module import also selects the embedding model and connects to Pinecone. These tools are the agent's only path to data, so they are the main security boundary, and the MCP server in PLAN.md takes over this role with typed, scoped tools.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [
+            1,
+            10
+          ],
+          "explanation": "Brings in SQLAlchemy for database access, requests for the weather API, the LangChain @tool decorator, and the OpenAI embeddings and Pinecone vector store integrations.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Environment and cached embeddings",
+          "lineRange": [
+            12,
+            39
+          ],
+          "explanation": "Resolves the project root and loads .env, then reads the Pinecone key. get_cached_huggingface_embeddings wraps model loading in st.cache_resource so a Streamlit rerun reuses the loaded weights instead of reloading them each time. Streamlit is imported inside the function so the module still imports outside a Streamlit app.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Embedding mode and retriever",
+          "lineRange": [
+            41,
+            74
+          ],
+          "explanation": "Reads database settings and fails fast if the Pinecone key is missing. Depending on Embeddings_model it uses OpenAI embeddings with one index, or a local HuggingFace model (default BAAI/bge-m3) with a separate index, because the two produce vectors of different sizes. It uses the cached loader only when a Streamlit runtime exists. The resulting retriever returns the top 2 matches.",
+          "tourOrder": 7
+        },
+        {
+          "title": "SQL telemetry tool",
+          "lineRange": [
+            76,
+            121
+          ],
+          "explanation": "query_telemetry_db lets the model write T-SQL against a read-only fleet view; its docstring lists the columns so the model can form queries. A new engine is created on every call, and the only in-code guard is a check that the text starts with SELECT, which is weak on its own. The real protection is the database login, which only has read access to the view. Results are capped at 10 rows and errors are returned as text so the agent can react. PLAN.md explicitly removes this free-form SQL tool.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Corridor weather tool",
+          "lineRange": [
+            123,
+            149
+          ],
+          "explanation": "fetch_corridor_conditions calls the public Open-Meteo API for given coordinates with a 6-second timeout. The congestion index is not real data: it is derived from a simple wind-speed threshold. Failures return an error string rather than raising.",
+          "tourOrder": 7
+        },
+        {
+          "title": "SOP search tool",
+          "lineRange": [
+            151,
+            167
+          ],
+          "explanation": "search_compliance_sop queries the Pinecone retriever and formats each match with its source file and format metadata, so the agent can cite the SOP in its answer. Empty results and errors are returned as plain text.",
+          "tourOrder": 7
+        },
+        {
+          "title": "Local self-test",
+          "lineRange": [
+            169,
+            180
+          ],
+          "explanation": "Running the file directly calls each tool once with sample input, a quick manual smoke test that needs live SQL Server, internet and Pinecone access.",
+          "tourOrder": 7
+        }
+      ]
+    },
+    "legacy/scripts/ingest_data.py": {
+      "overview": "One-shot loader script for the legacy cold-chain prototype. It reads the Kaggle logistics CSV, keeps nine columns, renames them to deliberately cryptic 2000s-style enterprise names and writes them to a raw SQL Server table. That table is what setup_security_and_view.sql later wraps in a readable view for the agent (tour step 8). The script runs top to bottom at import time with no functions or main guard.",
+      "sections": [
+        {
+          "title": "Imports and path setup",
+          "lineRange": [
+            1,
+            19
+          ],
+          "explanation": "Resolves the project root from the script's own location and loads `.env` from there, then reads SQL Server host, port, admin user and admin password from environment variables. The comment on line 8 still refers to an older `experiment/phase-0` location, so it is stale. Because `parents[0]` is just the script folder's parent, after the move into `legacy/` the root resolves to `legacy/`, which is where `data/raw` now lives. Credentials come from the environment here rather than being hard-coded.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Legacy column mapping",
+          "lineRange": [
+            21,
+            42
+          ],
+          "explanation": "Loads the full CSV with pandas, then a dict maps clean source column names to abbreviated codes such as `TS_UTC`, `IOT_TEMP_VAL_C` and `RT_RSK_IDX`. Selecting `list(legacy_mapping.keys())` both drops every unmapped column and fixes column order before the rename. A constant `SYS_INGEST_FLAG = 'Y'` column is added purely to make the table look like it came from an automated legacy system. The obscured names are intentional: they create the problem the semantic view later solves.",
+          "tourOrder": 8
+        },
+        {
+          "title": "ODBC connection string",
+          "lineRange": [
+            44,
+            59
+          ],
+          "explanation": "Builds a raw ODBC connection string for ODBC Driver 18, URL-encodes it with `quote_plus` and passes it to SQLAlchemy via the `mssql+pyodbc:///?odbc_connect=` form, which avoids escaping problems with special characters in passwords. It connects to the `master` database as the admin user, with `Encrypt=no` and `TrustServerCertificate=yes`, which suits a local Docker container but is not safe for a networked server.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Write to raw table",
+          "lineRange": [
+            61,
+            66
+          ],
+          "explanation": "Writes the frame to `dbo.TBL_SC_FLEET_HIST_RAW` with `if_exists='replace'`, so every run drops and recreates the table. That makes the script idempotent but destructive: any view or grant tied to the old table may need re-running afterwards, and there is no chunking, so large CSVs load in one pass.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "legacy/scripts/setup_security_and_view.sql": {
+      "overview": "T-SQL script that puts a semantic and security layer over the raw table loaded by ingest_data.py. It creates the `FDE_VIEWS` schema, a view that maps the cryptic columns back to readable names, and a read-only login for the AI agent that may select only from that view. It is the least-privilege example in tour step 8. It also contains a hard-coded password for the agent login, which is flagged for rotation and must not be reused.",
+      "sections": [
+        {
+          "title": "Header and schema",
+          "lineRange": [
+            1,
+            8
+          ],
+          "explanation": "States the goal: protect the legacy database from LLM mistakes and writes. Creates a dedicated `FDE_VIEWS` schema so agent-facing objects are kept apart from `dbo`. The `GO` batch separator only works in Microsoft client tools (sqlcmd, SSMS, the VS Code mssql extension), not through a plain driver call, as the inline comment notes.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Semantic view",
+          "lineRange": [
+            10,
+            23
+          ],
+          "explanation": "`FDE_VIEWS.VW_ACTIVE_FLEET` renames each legacy column to a readable bracketed alias such as `Current_Temperature_C` and `Route_Risk_Index`, so the model can write SQL against meaningful names. The temperature is explicitly `CAST` to `FLOAT` so numeric comparisons behave. The raw table is never altered; the view is a pure translation layer. Despite the name, it does not filter to active vehicles: it returns every row.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Agent login and user",
+          "lineRange": [
+            25,
+            28
+          ],
+          "explanation": "Creates a server login and a matching database user `USR_FDE_RO` for the agent. The login password is hard-coded in the script, which is committed to git; treat it as compromised, rotate it, and supply secrets from a secrets manager or environment in any new build.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Grants and denies",
+          "lineRange": [
+            30,
+            37
+          ],
+          "explanation": "Grants `SELECT` only on the view, explicitly denies `SELECT` on the raw table, and denies `INSERT`, `UPDATE`, `DELETE` and `ALTER` on the whole `dbo` schema. In SQL Server an explicit `DENY` overrides any `GRANT` from role membership, so this holds even if the user later gains broader roles. The trailing comment explains that the schema-level deny also covers tables added to `dbo` in the future.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "legacy/scripts/ingest_sop_pinecone.py": {
+      "overview": "Incremental ingestion pipeline that loads policy (SOP) documents from `data/policy` into a Pinecone vector index for the agent's SOP search tool. It picks OpenAI or local HuggingFace embeddings from the environment, makes sure an index of the right dimension exists, chunks Markdown, text, PDF, CSV and Excel files, and uses an MD5 hash cache so only changed or deleted files touch Pinecone. It is the vector-store half of tour step 8.",
+      "sections": [
+        {
+          "title": "Imports",
+          "lineRange": [
+            1,
+            16
+          ],
+          "explanation": "Brings in pandas and pypdf for parsing, the Pinecone client, and the LangChain splitters, embeddings and vector store wrappers. Setting `HF_HUB_DISABLE_SYMLINKS_WARNING` silences a HuggingFace Hub warning that appears on Windows. The HuggingFace embeddings import is deferred to the local branch below, so the OpenAI path never pays for loading it.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Paths, key and hash cache",
+          "lineRange": [
+            18,
+            41
+          ],
+          "explanation": "Resolves the project root, loads `.env` and fails fast if `PINECONE_API_KEY` is missing. It then loads `data/cache/ingestion_hash_cache.json`, a map from file name to content hash from the last run. A corrupt or unreadable cache quietly falls back to empty, which just means every file is re-ingested.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Embedding model selection",
+          "lineRange": [
+            43,
+            64
+          ],
+          "explanation": "The `Embeddings_model` env var chooses between OpenAI embeddings (1536 dimensions) and a local HuggingFace model, `BAAI/bge-m3` by default, run on CPU (1024 dimensions). Each mode writes to its own index name, so vectors from different models never mix in one index. The local dimension is hard-coded for BGE-M3, so choosing a different local model with another width through `Local_Embedding_Model` would break inserts.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Index provisioning",
+          "lineRange": [
+            66,
+            92
+          ],
+          "explanation": "Lists existing indexes and, if the target exists with the wrong dimension, deletes it, which removes all its vectors. It then creates a serverless cosine index on AWS us-east-1 if needed. Two handles are kept: the raw `index_client` for metadata-filtered deletes and a LangChain `PineconeVectorStore` for embedding and upserting documents.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Per-format document parser",
+          "lineRange": [
+            94,
+            156
+          ],
+          "explanation": "`parse_and_chunk_document` branches on file extension. Markdown is split first by headers (keeping the header path as metadata) and then into 600-character chunks with 60 overlap; plain text goes straight to the character splitter; PDFs are read page by page with the page number kept as metadata. CSV and Excel rows each become one document of `column: value` pairs joined by ` | `, skipping empty cells. Parse errors return an empty list instead of raising, and a final pass strips whitespace and drops empty chunks.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Discover files and purge deletions",
+          "lineRange": [
+            158,
+            183
+          ],
+          "explanation": "Globs the policy directory for the five supported extensions, keyed by file name only, so two files with the same name in different places would collide (the glob is not recursive anyway). Files present in the cache but no longer on disk are removed from Pinecone with a `source_file` metadata filter delete.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Incremental upsert loop",
+          "lineRange": [
+            185,
+            226
+          ],
+          "explanation": "Each file is hashed with MD5 (used for change detection, not security) and skipped if it matches the cache. Changed files first have their old vectors deleted by filter, then are chunked, tagged with `source_file`, format and document type metadata, and given stable IDs `<file>-chunk-<n>` so re-ingesting overwrites rather than duplicates. Upserts go in batches of 100. On error the file is dropped from the new cache so the next run retries it; note that a file yielding no chunks still keeps its hash and will not be retried until it changes.",
+          "tourOrder": 8
+        },
+        {
+          "title": "Persist hash cache",
+          "lineRange": [
+            228,
+            236
+          ],
+          "explanation": "Writes the updated name-to-hash map back to disk only when something changed, otherwise reports the index is already up to date. Because the delete-then-add per file is not atomic, a crash mid-upsert can leave a file partly indexed; the cache entry is only removed when the exception is caught.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "data/source/data.txt": {
+      "overview": "A one-line pointer file holding the URL of the Kaggle \"logistics and supply chain\" dataset. It records where the raw CSV used by the legacy prototype came from, since the CSV itself is a downloaded asset. The legacy runbook tells you to download the dataset from this file before running ingest_data.py (tour step 8).",
+      "sections": [
+        {
+          "title": "Dataset source URL",
+          "lineRange": [
+            1,
+            1
+          ],
+          "explanation": "The only content is a Kaggle dataset URL. ingest_data.py expects the downloaded file at `data/raw/dynamic_supply_chain_logistics_dataset.csv` (now under `legacy/`). The file records no license or version, so check the dataset's Kaggle terms before reusing the data.",
+          "tourOrder": 8
+        }
+      ]
+    },
+    "legacy/docs/instructions.md": {
+      "overview": "Phase-by-phase runbook for the legacy cold-chain prototype: running SQL Server in Docker locally or on EC2, CSV ingestion, connecting with the VS Code mssql extension, Pinecone SOP ingestion, the security view, running the agent, an audit-log table, and deploying Streamlit as a systemd service. It is the subject of tour step 9. It contains hard-coded database credentials (the SA password and the agent login password) in several places; these are flagged as compromised and must be rotated, not copied into the new build.",
+      "sections": [
+        {
+          "title": "Phase 0: Docker SQL Server",
+          "lineRange": [
+            1,
+            32
+          ],
+          "explanation": "Covers downloading the dataset via `data/source/data.txt` and starting SQL Server 2022 in Docker, with variants for one line, Windows, Unix and a named volume for EC2. Every variant puts the SA password inline in the command, which is a hard-coded credential flagged for rotation; it would also end up in shell history. The last step names `scripts\\ingest_legacy_data.py`, but the actual script is `ingest_data.py`.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Connecting with VS Code",
+          "lineRange": [
+            34,
+            58
+          ],
+          "explanation": "Walks through adding an admin connection in the VS Code SQL Server (mssql) extension, with trust-server-certificate on and encryption set to optional, as Docker requires. The connection profile again contains the SA password in plain text (flagged for rotation). A row-count query on `dbo.TBL_SC_FLEET_HIST_RAW` checks that ingestion worked.",
+          "tourOrder": 9
+        },
+        {
+          "title": "EC2 database host",
+          "lineRange": [
+            60,
+            77
+          ],
+          "explanation": "Lists the EC2 settings (c7i-flex.large, 30 GB, Ubuntu, a security group) and the Docker command with a persistent volume. Port 1433 is published on a public IP, so the security group is the only network protection for the database, and the inline SA password repeats the same credential problem.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Phases 1-2: SOP and security",
+          "lineRange": [
+            79,
+            116
+          ],
+          "explanation": "Phase 1 gets a Pinecone API key into `.env` and runs `ingest_sop_pinecone.py`. Phase 2 runs `setup_security_and_view.sql`, then connects as the read-only agent user (its password is written in plain text here too, flagged for rotation). Two test queries prove the design: selecting from the view should work, and selecting from the raw table should be denied.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Phases 3-4: agent and audit log",
+          "lineRange": [
+            118,
+            152
+          ],
+          "explanation": "Phase 3 runs the tools and orchestrator and gives two prompts: a multi-tool \"domino effect\" query (fleet data, weather, SOP check) and a \"restraint\" question that should need no tools. Phase 4 creates `FDE_VIEWS.AgentAuditLog` and grants the agent user `INSERT` on it only, a write path that stays narrow while the rest of the agent's access is read-only. The DDL sits outside a code fence, so it renders as plain text.",
+          "tourOrder": 9
+        },
+        {
+          "title": "Phases 5-6: deployment",
+          "lineRange": [
+            154,
+            209
+          ],
+          "explanation": "Phase 5 starts the Streamlit UI. Phase 6 deploys to Ubuntu: clone, virtualenv, install the Microsoft ODBC Driver 18 and unixODBC headers, then a systemd unit that runs Streamlit on 0.0.0.0:8501 with `Restart=always`. The app is exposed without any authentication or TLS layer described here, so access control falls to network rules.",
+          "tourOrder": 9
+        }
+      ]
+    }
+  }
+}

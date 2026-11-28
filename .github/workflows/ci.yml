@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install (locked)
+        run: uv sync --locked
+      - name: Tests
+        run: uv run pytest -q
+      - name: Validate compose.yaml
+        env:
+          MSSQL_SA_PASSWORD: ci-placeholder-1A!
+          POSTGRES_PASSWORD: ci-placeholder
+        run: docker compose config --quiet

@@ -2,3 +2,10 @@
 __pycache__/
 venv/
 .venv/
+# Understand-Anything scratch (graph + meta are committed)
+.ua/intermediate/
+.ua/tmp/
+.ua/.trash-*
+
+# Large source downloads (reproducible via scripts/setup_wwi.sh)
+data/source/wwi/

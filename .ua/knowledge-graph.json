@@ -1,0 +1,672 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "fde-project",
+    "languages": [
+      "json",
+      "markdown",
+      "python",
+      "sql",
+      "toml",
+      "txt"
+    ],
+    "frameworks": [
+      "SQLAlchemy"
+    ],
+    "description": "Invoice & Contract Assurance (Procure-to-Pay) solution built around a custom MCP server, currently in the planning phase (see docs/PLAN.md). The repository also archives a legacy cold-chain logistics prototype under legacy/ (LangGraph agent, Streamlit UI, SQL Server and Pinecone ingestion scripts).",
+    "analyzedAt": "2026-11-24T18:39:11.457348+00:00",
+    "gitCommitHash": "3699baa86ff12993d452bde28aa397b5f6dec07d"
+  },
+  "nodes": [
+    {
+      "id": "file:legacy/src/agent_tools.py",
+      "type": "file",
+      "name": "agent_tools.py",
+      "filePath": "legacy/src/agent_tools.py",
+      "summary": "Archived LangChain tool module for the legacy cold-chain agent: exposes a read-only SQL Server telemetry query tool, an external corridor-conditions weather lookup, and a Pinecone-backed SOP retrieval tool with switchable OpenAI or local HuggingFace embeddings.",
+      "tags": [
+        "legacy",
+        "agent-tools",
+        "service",
+        "rag",
+        "database"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Uses the LangChain @tool decorator so function docstrings and type hints become the LLM-facing tool schema; Streamlit cache_resource memoizes the embedding model when running under Streamlit."
+    },
+    {
+      "id": "function:legacy/src/agent_tools.py:get_cached_huggingface_embeddings",
+      "type": "function",
+      "name": "get_cached_huggingface_embeddings",
+      "filePath": "legacy/src/agent_tools.py",
+      "lineRange": [
+        23,
+        39
+      ],
+      "summary": "Loads a local HuggingFace embedding model, caching it via Streamlit's cache_resource when a Streamlit runtime exists and loading directly otherwise.",
+      "tags": [
+        "legacy",
+        "embeddings",
+        "caching",
+        "factory"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:legacy/src/agent_tools.py:query_telemetry_db",
+      "type": "function",
+      "name": "query_telemetry_db",
+      "filePath": "legacy/src/agent_tools.py",
+      "lineRange": [
+        81,
+        121
+      ],
+      "summary": "LangChain tool that runs SELECT-only SQL against the SQL Server telemetry view using restricted agent credentials and returns a capped, formatted row set.",
+      "tags": [
+        "legacy",
+        "agent-tool",
+        "database",
+        "validation",
+        "sql"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:legacy/src/agent_tools.py:fetch_corridor_conditions",
+      "type": "function",
+      "name": "fetch_corridor_conditions",
+      "filePath": "legacy/src/agent_tools.py",
+      "lineRange": [
+        124,
+        149
+      ],
+      "summary": "LangChain tool that fetches current weather/corridor conditions for a latitude/longitude from an external HTTP API and summarizes them for the agent.",
+      "tags": [
+        "legacy",
+        "agent-tool",
+        "external-api",
+        "weather"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:legacy/src/agent_tools.py:search_compliance_sop",
+      "type": "function",
+      "name": "search_compliance_sop",
+      "filePath": "legacy/src/agent_tools.py",
+      "lineRange": [
+        152,
+        167
+      ],
+      "summary": "LangChain tool that retrieves relevant compliance SOP passages from the Pinecone vector store and joins them with source metadata.",
+      "tags": [
+        "legacy",
+        "agent-tool",
+        "rag",
+        "vector-search"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:legacy/src/orchestrator.py",
+      "type": "file",
+      "name": "orchestrator.py",
+      "filePath": "legacy/src/orchestrator.py",
+      "summary": "Archived LangGraph orchestrator that selects an OpenAI, DeepSeek, or local Ollama reasoner from env config, binds the legacy agent tools, and compiles a reasoner/ToolNode state graph with in-memory checkpointing; also offers a CLI chat loop.",
+      "tags": [
+        "legacy",
+        "orchestration",
+        "agent",
+        "state-machine",
+        "entry-point"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "LangGraph StateGraph with tools_condition creates a ReAct-style loop; the AgentState TypedDict uses the add_messages reducer to append chat history."
+    },
+    {
+      "id": "file:legacy/src/ui.py",
+      "type": "file",
+      "name": "ui.py",
+      "filePath": "legacy/src/ui.py",
+      "summary": "Archived Streamlit front end for the cold-chain FDE agent: a dispatch chat console that streams LangGraph events and writes an SQL Server audit trail, plus an admin view for querying audit logs with elevated credentials.",
+      "tags": [
+        "legacy",
+        "ui",
+        "streamlit",
+        "entry-point",
+        "audit-logging"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:legacy/src/ui.py:write_audit_log",
+      "type": "function",
+      "name": "write_audit_log",
+      "filePath": "legacy/src/ui.py",
+      "lineRange": [
+        50,
+        65
+      ],
+      "summary": "Writes an agent execution trace row (session, node, tool, content) to the SQL Server audit table, swallowing errors so the UI keeps running.",
+      "tags": [
+        "legacy",
+        "audit-logging",
+        "database",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/PLAN.md",
+      "type": "document",
+      "name": "PLAN.md",
+      "filePath": "docs/PLAN.md",
+      "summary": "Approved master plan for the Invoice & Contract Assurance (Procure-to-Pay) solution, covering vision, scope, architecture, data plan, custom MCP server spec (tools, resources, prompts, security, versioning), prompt engineering, enterprise checklist, evaluation plan with CI gates, milestones M0-M8, demo script and a dated progress log.",
+      "tags": [
+        "documentation",
+        "architecture",
+        "roadmap",
+        "mcp-server",
+        "evaluation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:docs/competitor_teardown.md",
+      "type": "document",
+      "name": "competitor_teardown.md",
+      "filePath": "docs/competitor_teardown.md",
+      "summary": "Source-verified teardown of three open-source accounts-payable agent repos (invoice-ap-agent, ledgic, praetor), listing 14 ideas to adopt (deterministic money decisions, money guard, hash-chained audit, span grounding) and the gaps this project will differentiate on such as sanctions screening and contract-term compliance.",
+      "tags": [
+        "documentation",
+        "competitive-analysis",
+        "research",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:docs/dataset_decision_memo.md",
+      "type": "document",
+      "name": "dataset_decision_memo.md",
+      "filePath": "docs/dataset_decision_memo.md",
+      "summary": "Dataset decision memo (now superseded for the core dataset by Wide World Importers) comparing candidate sources such as CUAD, BPI 2019, FATURA, RVL-CDIP, OFAC SDN and SEC financial data, with licenses, footprint, and a medallion-style ingestion pipeline design.",
+      "tags": [
+        "documentation",
+        "data-pipeline",
+        "dataset-selection",
+        "licensing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:.ua/config.json",
+      "type": "config",
+      "name": "config.json",
+      "filePath": ".ua/config.json",
+      "summary": "Understand-Anything tool settings enabling automatic knowledge-graph updates with English output.",
+      "tags": [
+        "configuration",
+        "tooling",
+        "knowledge-graph"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:data/source/data.txt",
+      "type": "document",
+      "name": "data.txt",
+      "filePath": "data/source/data.txt",
+      "summary": "Single-line pointer to the Kaggle logistics and supply-chain dataset used as the legacy prototype's raw data source.",
+      "tags": [
+        "documentation",
+        "data-source",
+        "reference"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:legacy/.streamlit/config.toml",
+      "type": "config",
+      "name": "config.toml",
+      "filePath": "legacy/.streamlit/config.toml",
+      "summary": "Streamlit server setting for the archived legacy UI that disables the file watcher.",
+      "tags": [
+        "configuration",
+        "streamlit",
+        "legacy"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:legacy/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "legacy/README.md",
+      "summary": "Explains that legacy/ holds the archived cold-chain logistics prototype (LangGraph agent, Pinecone SOP search), kept for reference only and not runnable from its new location; warns that legacy instructions contain leaked DB credentials scheduled for rotation.",
+      "tags": [
+        "documentation",
+        "legacy",
+        "archive",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:legacy/docs/instructions.md",
+      "type": "document",
+      "name": "instructions.md",
+      "filePath": "legacy/docs/instructions.md",
+      "summary": "Phase-by-phase runbook for the legacy prototype covering Docker SQL Server setup and CSV ingestion, EC2 database access, Pinecone SOP ingestion, data security, and later phases. Contains hard-coded DB credentials; flagged for rotation and must not be reused.",
+      "tags": [
+        "documentation",
+        "runbook",
+        "legacy",
+        "security",
+        "deployment"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:legacy/requirements.txt",
+      "type": "document",
+      "name": "requirements.txt",
+      "filePath": "legacy/requirements.txt",
+      "summary": "Pinned Python 3.12 dependency list for the legacy prototype: LangGraph/LangChain, OpenAI, Pinecone, sentence-transformers/torch, pyodbc/SQLAlchemy, pandas and Streamlit.",
+      "tags": [
+        "dependencies",
+        "build-system",
+        "legacy",
+        "python"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:legacy/scripts/ingest_data.py",
+      "type": "file",
+      "name": "ingest_data.py",
+      "filePath": "legacy/scripts/ingest_data.py",
+      "summary": "Legacy script that loads the Kaggle logistics CSV, renames columns to a cryptic legacy enterprise schema, and writes it to SQL Server table TBL_SC_FLEET_HIST_RAW via SQLAlchemy/pyodbc using credentials from .env.",
+      "tags": [
+        "script",
+        "data-pipeline",
+        "database",
+        "legacy",
+        "etl"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:legacy/scripts/ingest_sop_pinecone.py",
+      "type": "file",
+      "name": "ingest_sop_pinecone.py",
+      "filePath": "legacy/scripts/ingest_sop_pinecone.py",
+      "summary": "Legacy incremental SOP ingestion pipeline: picks OpenAI or local HuggingFace embeddings, provisions a dimension-matched Pinecone index, parses policy files (md/txt/pdf/csv/xlsx) into chunks, and upserts only changed files tracked by an MD5 hash cache, purging deleted ones.",
+      "tags": [
+        "script",
+        "data-pipeline",
+        "vector-store",
+        "embeddings",
+        "legacy"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Top-level procedural script with import-time side effects; the md5 hash cache gives idempotent re-runs."
+    },
+    {
+      "id": "function:legacy/scripts/ingest_sop_pinecone.py:parse_and_chunk_document",
+      "type": "function",
+      "name": "parse_and_chunk_document",
+      "filePath": "legacy/scripts/ingest_sop_pinecone.py",
+      "summary": "Format-aware parser that turns a policy file (Markdown by headers, text, PDF, CSV or Excel) into LangChain Document chunks for embedding.",
+      "tags": [
+        "parser",
+        "chunking",
+        "document-processing"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        97,
+        156
+      ]
+    },
+    {
+      "id": "table:legacy/scripts/setup_security_and_view.sql:FDE_VIEWS.VW_ACTIVE_FLEET",
+      "type": "table",
+      "name": "VW_ACTIVE_FLEET",
+      "filePath": "legacy/scripts/setup_security_and_view.sql",
+      "summary": "Legacy SQL Server script that creates the FDE_VIEWS schema and a semantic view translating TBL_SC_FLEET_HIST_RAW columns to readable names, plus a read-only agent login/user denied direct table and write access. Contains a hard-coded login password; flagged for rotation.",
+      "tags": [
+        "database",
+        "security",
+        "semantic-layer",
+        "legacy",
+        "sql-view"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:legacy/src/prompts/system_prompt.txt",
+      "type": "document",
+      "name": "system_prompt.txt",
+      "filePath": "legacy/src/prompts/system_prompt.txt",
+      "summary": "System prompt for the legacy LangGraph agent: a logistics data-scientist persona that must call telemetry, corridor-conditions and SOP-search tools in order and answer in a fixed three-section executive format.",
+      "tags": [
+        "prompt",
+        "llm",
+        "agent",
+        "legacy"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:pyproject.toml",
+      "type": "config",
+      "name": "pyproject.toml",
+      "filePath": "pyproject.toml",
+      "summary": "Project metadata for the new invoice-assurance (Procure-to-Pay with MCP server) build, pinning Python 3.12, with pytest as the only dev dependency and tests/ as the test path.",
+      "tags": [
+        "configuration",
+        "build-system",
+        "python",
+        "testing"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:legacy/src/agent_tools.py",
+      "target": "function:legacy/src/agent_tools.py:get_cached_huggingface_embeddings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:legacy/src/agent_tools.py",
+      "target": "function:legacy/src/agent_tools.py:query_telemetry_db",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:legacy/src/agent_tools.py",
+      "target": "function:legacy/src/agent_tools.py:fetch_corridor_conditions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:legacy/src/agent_tools.py",
+      "target": "function:legacy/src/agent_tools.py:search_compliance_sop",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:legacy/src/ui.py",
+      "target": "function:legacy/src/ui.py:write_audit_log",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:legacy/src/orchestrator.py",
+      "target": "file:legacy/src/agent_tools.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:legacy/src/ui.py",
+      "target": "file:legacy/src/orchestrator.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "document:docs/PLAN.md",
+      "target": "document:docs/competitor_teardown.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:docs/PLAN.md",
+      "target": "document:docs/dataset_decision_memo.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:legacy/scripts/ingest_sop_pinecone.py",
+      "target": "function:legacy/scripts/ingest_sop_pinecone.py:parse_and_chunk_document",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "table:legacy/scripts/setup_security_and_view.sql:FDE_VIEWS.VW_ACTIVE_FLEET",
+      "target": "file:legacy/scripts/ingest_data.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:data/source/data.txt",
+      "target": "file:legacy/scripts/ingest_data.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/docs/instructions.md",
+      "target": "file:legacy/scripts/ingest_data.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/docs/instructions.md",
+      "target": "file:legacy/scripts/ingest_sop_pinecone.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/docs/instructions.md",
+      "target": "table:legacy/scripts/setup_security_and_view.sql:FDE_VIEWS.VW_ACTIVE_FLEET",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/README.md",
+      "target": "document:legacy/docs/instructions.md",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/README.md",
+      "target": "document:docs/PLAN.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/src/prompts/system_prompt.txt",
+      "target": "file:legacy/src/orchestrator.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:legacy/src/prompts/system_prompt.txt",
+      "target": "file:legacy/src/agent_tools.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:legacy/.streamlit/config.toml",
+      "target": "file:legacy/src/ui.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:legacy/requirements.txt",
+      "target": "file:legacy/src/orchestrator.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "document:docs/PLAN.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ],
+  "layers": [
+    {
+      "id": "layer:planning",
+      "name": "Planning & Research",
+      "description": "Approved master plan, competitor teardown, and dataset decision memo for the new Invoice & Contract Assurance (Procure-to-Pay) MCP solution, plus the source dataset pointer.",
+      "nodeIds": [
+        "document:docs/PLAN.md",
+        "document:docs/competitor_teardown.md",
+        "document:docs/dataset_decision_memo.md"
+      ]
+    },
+    {
+      "id": "layer:config",
+      "name": "Project Configuration",
+      "description": "Root project metadata for the new invoice-assurance build and Understand-Anything tooling settings.",
+      "nodeIds": [
+        "config:pyproject.toml",
+        "config:.ua/config.json"
+      ]
+    },
+    {
+      "id": "layer:legacy-app",
+      "name": "Legacy Agent Application",
+      "description": "Archived cold-chain prototype runtime: Streamlit UI, LangGraph orchestrator, LangChain tools, and agent system prompt (ui -> orchestrator -> agent_tools).",
+      "nodeIds": [
+        "file:legacy/src/ui.py",
+        "file:legacy/src/orchestrator.py",
+        "file:legacy/src/agent_tools.py",
+        "document:legacy/src/prompts/system_prompt.txt",
+        "config:legacy/.streamlit/config.toml"
+      ]
+    },
+    {
+      "id": "layer:legacy-ingestion",
+      "name": "Legacy Data Ingestion",
+      "description": "Archived scripts that load the Kaggle logistics CSV into SQL Server, build the secured FDE_VIEWS semantic view, and embed the SOP into Pinecone.",
+      "nodeIds": [
+        "file:legacy/scripts/ingest_data.py",
+        "file:legacy/scripts/ingest_sop_pinecone.py",
+        "table:legacy/scripts/setup_security_and_view.sql:FDE_VIEWS.VW_ACTIVE_FLEET"
+      ]
+    },
+    {
+      "id": "layer:legacy-docs",
+      "name": "Legacy Docs & Dependencies",
+      "description": "Archive README, phase-by-phase runbook, and pinned Python dependencies for the retired cold-chain prototype.",
+      "nodeIds": [
+        "document:legacy/README.md",
+        "document:legacy/docs/instructions.md",
+        "document:legacy/requirements.txt",
+        "document:data/source/data.txt"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "The Master Plan",
+      "description": "Start with docs/PLAN.md, the approved master plan for the Invoice & Contract Assurance (Procure-to-Pay) solution. It lays out the vision, scope, architecture, data plan and the spec for a custom MCP server (its tools, resources, prompts, security and versioning). The project has no README or runnable entry point yet, so this plan is the best map of where the code is going.",
+      "nodeIds": [
+        "document:docs/PLAN.md"
+      ]
+    },
+    {
+      "order": 2,
+      "title": "Research Behind the Plan",
+      "description": "Two research documents feed the plan. The competitor teardown reviews three open-source accounts-payable agent repos and lists 14 ideas worth adopting, such as deterministic money decisions, a money guard and a hash-chained audit trail. The dataset decision memo compares candidate data sources and their licenses (CUAD, BPI 2019, FATURA and others), though Wide World Importers has since replaced them as the core dataset.",
+      "nodeIds": [
+        "document:docs/competitor_teardown.md",
+        "document:docs/dataset_decision_memo.md"
+      ]
+    },
+    {
+      "order": 3,
+      "title": "Project Configuration",
+      "description": "pyproject.toml sets up the new invoice-assurance build. It pins Python 3.12, lists pytest as the only dev dependency and points tests at tests/, so the project is still at the foundation stage described in Step 1. The .ua/config.json file only configures the Understand-Anything tool that produces this knowledge graph.",
+      "nodeIds": [
+        "config:pyproject.toml",
+        "config:.ua/config.json"
+      ],
+      "languageLesson": "pyproject.toml is the standard place for Python project settings (PEP 621). Its [project] table holds metadata and dependencies, and tool sections like [tool.pytest.ini_options] keep tool settings in the same file instead of separate config files."
+    },
+    {
+      "order": 4,
+      "title": "Why legacy/ Exists",
+      "description": "Before this plan, the repo held a cold-chain logistics prototype, and it now sits in legacy/. The legacy README says the code is kept for reference only and will not run from its new location. It also links the archive back to the new PLAN.md, so you can see what was kept and what was replaced.",
+      "nodeIds": [
+        "document:legacy/README.md"
+      ]
+    },
+    {
+      "order": 5,
+      "title": "Legacy UI Entry Point",
+      "description": "The prototype started at ui.py, a Streamlit app with a dispatch chat console that streams agent events and writes an audit trail to SQL Server, plus an admin view for reading those audit logs. A small Streamlit config file turns off the file watcher. This is the top of the ui -> orchestrator -> agent_tools chain covered in the next two steps.",
+      "nodeIds": [
+        "file:legacy/src/ui.py",
+        "config:legacy/.streamlit/config.toml"
+      ]
+    },
+    {
+      "order": 6,
+      "title": "LangGraph Orchestrator",
+      "description": "ui.py imports orchestrator.py, which chooses an OpenAI, DeepSeek or local Ollama model based on environment settings. It binds the agent's tools and compiles a LangGraph state graph that loops between the model and a tool-running node, with checkpoints kept in memory. The system prompt gives the agent a logistics data-scientist persona and tells it which tools to call and in what order.",
+      "nodeIds": [
+        "file:legacy/src/orchestrator.py",
+        "document:legacy/src/prompts/system_prompt.txt",
+        "document:legacy/requirements.txt"
+      ],
+      "languageLesson": "In LangGraph, an agent is a graph of nodes that share one state object. The model node decides which tool to call, a ToolNode runs it, and conditional edges loop back until the model gives a final answer. A checkpointer saves the state between turns so a conversation can continue."
+    },
+    {
+      "order": 7,
+      "title": "Agent Tools",
+      "description": "agent_tools.py defines the three LangChain tools the orchestrator binds: a read-only SQL Server telemetry query, an external weather lookup for shipping corridors, and an SOP search backed by Pinecone that can use OpenAI or local HuggingFace embeddings. These tools are the only way the agent reaches data, which makes them the main boundary to look at when thinking about security. The new MCP server in PLAN.md takes over this same role: exposing tools to an AI agent.",
+      "nodeIds": [
+        "file:legacy/src/agent_tools.py"
+      ],
+      "languageLesson": "LangChain's @tool decorator turns a Python function into a tool the model can call. The function's name, type hints and docstring become the schema the model reads, so a clear docstring directly changes how the model uses the tool."
+    },
+    {
+      "order": 8,
+      "title": "Legacy Data Ingestion",
+      "description": "The data behind those tools came from these scripts. ingest_data.py loads the Kaggle logistics CSV (data.txt points to its source), renames the columns to deliberately cryptic enterprise-style names and writes them to a raw SQL Server table. The SQL script then builds a view that maps those columns back to readable names and creates an agent login that can read only the view. ingest_sop_pinecone.py splits policy documents into chunks and adds them incrementally to a Pinecone index for the SOP search tool.",
+      "nodeIds": [
+        "file:legacy/scripts/ingest_data.py",
+        "table:legacy/scripts/setup_security_and_view.sql:FDE_VIEWS.VW_ACTIVE_FLEET",
+        "file:legacy/scripts/ingest_sop_pinecone.py",
+        "document:data/source/data.txt"
+      ],
+      "languageLesson": "A SQL view used as a semantic layer gives the agent readable column names without changing the raw table. Granting the agent's database user access to the view only, and denying direct table access and writes, enforces least privilege inside the database itself."
+    },
+    {
+      "order": 9,
+      "title": "Legacy Runbook and Security",
+      "description": "instructions.md is the phase-by-phase runbook for the prototype: Docker SQL Server setup, CSV ingestion, EC2 database access, Pinecone SOP ingestion and data security. Important: the analysis flagged that it contains hard-coded database credentials. Treat those as compromised, rotate them, and do not copy them into the new build. Keep secrets in environment variables or a secrets manager, in line with the security section of PLAN.md.",
+      "nodeIds": [
+        "document:legacy/docs/instructions.md"
+      ]
+    }
+  ]
+}

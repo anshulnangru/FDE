@@ -1,0 +1,9 @@
+# Immutable source downloads (PLAN.md §4.4). Checksums are verified by the setup scripts.
+- id: wwi
+  name: Wide World Importers OLTP (full backup)
+  url: https://github.com/microsoft/sql-server-samples/releases/download/wide-world-importers-v1.0/WideWorldImporters-Full.bak
+  license: MIT (microsoft/sql-server-samples)
+  bytes: 127111168
+  sha256: e842bad6ce02f74f166947e559dab1b476edd7eaae3da2ab9e3f522f1dd87124
+  retrieved_at: 2026-11-25
+  path: data/source/wwi/WideWorldImporters-Full.bak

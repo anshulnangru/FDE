@@ -1,0 +1,584 @@
+{
+  "version": "1.0.0",
+  "gitCommitHash": "3699baa86ff12993d452bde28aa397b5f6dec07d",
+  "generatedAt": "2026-11-24T18:39:18.423Z",
+  "files": {
+    ".ua/config.json": {
+      "filePath": ".ua/config.json",
+      "contentHash": "7f44d304c4fcfe116773764af601d0ac0dc20f65cfa8e7ad581e7ad3cad96aea",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "data/source/data.txt": {
+      "filePath": "data/source/data.txt",
+      "contentHash": "da427a4b34f49a89b02b0b29cb629cb35c682fedc310a1fe02fedce73513be6f",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 1,
+      "hasStructuralAnalysis": false
+    },
+    "docs/PLAN.md": {
+      "filePath": "docs/PLAN.md",
+      "contentHash": "2703cc20c99fa667a5306ef1e19753b3bc269b62ca0a035b908a30710c152b32",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 500,
+      "hasStructuralAnalysis": false
+    },
+    "docs/competitor_teardown.md": {
+      "filePath": "docs/competitor_teardown.md",
+      "contentHash": "88d1766a8eda667164de40628acdf0c5b4dfacb125cf3b4765d25002b96cbfb8",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 45,
+      "hasStructuralAnalysis": false
+    },
+    "docs/dataset_decision_memo.md": {
+      "filePath": "docs/dataset_decision_memo.md",
+      "contentHash": "b2f27fc5436054d04c8d194a5b06b77b87d695987d721a0c554be0843d9ae5aa",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 74,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/.streamlit/config.toml": {
+      "filePath": "legacy/.streamlit/config.toml",
+      "contentHash": "7f1ff6d255d7284650a76c85e6e8022275f601b3a1d074e6168bdf12052a7d15",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 2,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/README.md": {
+      "filePath": "legacy/README.md",
+      "contentHash": "860eb2b28c717beacc22d9268378cec15a03faa03a9c0fc65e2b5ac84450f671",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 8,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/docs/instructions.md": {
+      "filePath": "legacy/docs/instructions.md",
+      "contentHash": "1a57e31332c0f175999c1853d6209b975c2fb3c57bbb34c8159a6953db4fdb88",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 209,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/requirements.txt": {
+      "filePath": "legacy/requirements.txt",
+      "contentHash": "86585e54092087d78375a77f47d1aaafa814e71499a7c5cb704844a2b4d42907",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 23,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/scripts/ingest_data.py": {
+      "filePath": "legacy/scripts/ingest_data.py",
+      "contentHash": "219c8fb56e85d1f0898154945d67732204e5ce76a464261227876f8bb718c329",
+      "functions": [],
+      "classes": [],
+      "imports": [
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "urllib",
+          "specifiers": [
+            "urllib"
+          ]
+        },
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "sqlalchemy",
+          "specifiers": [
+            "create_engine"
+          ]
+        },
+        {
+          "source": "dotenv",
+          "specifiers": [
+            "load_dotenv"
+          ]
+        }
+      ],
+      "exports": [],
+      "totalLines": 66,
+      "hasStructuralAnalysis": true
+    },
+    "legacy/scripts/ingest_sop_pinecone.py": {
+      "filePath": "legacy/scripts/ingest_sop_pinecone.py",
+      "contentHash": "6d8c685fb37a63101343671c6d49acda7ef885da417d824f29b461fbfce14516",
+      "functions": [
+        {
+          "name": "parse_and_chunk_document",
+          "params": [
+            "doc_path"
+          ],
+          "returnType": "list[Document]",
+          "exported": true,
+          "lineCount": 60
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "hashlib",
+          "specifiers": [
+            "hashlib"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "dotenv",
+          "specifiers": [
+            "load_dotenv"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "pypdf",
+          "specifiers": [
+            "pypdf"
+          ]
+        },
+        {
+          "source": "pinecone",
+          "specifiers": [
+            "Pinecone",
+            "ServerlessSpec"
+          ]
+        },
+        {
+          "source": "langchain_openai",
+          "specifiers": [
+            "OpenAIEmbeddings"
+          ]
+        },
+        {
+          "source": "langchain_pinecone",
+          "specifiers": [
+            "PineconeVectorStore"
+          ]
+        },
+        {
+          "source": "langchain_text_splitters",
+          "specifiers": [
+            "MarkdownHeaderTextSplitter",
+            "RecursiveCharacterTextSplitter"
+          ]
+        },
+        {
+          "source": "langchain_core.documents",
+          "specifiers": [
+            "Document"
+          ]
+        }
+      ],
+      "exports": [
+        "parse_and_chunk_document"
+      ],
+      "totalLines": 236,
+      "hasStructuralAnalysis": true
+    },
+    "legacy/scripts/setup_security_and_view.sql": {
+      "filePath": "legacy/scripts/setup_security_and_view.sql",
+      "contentHash": "118a4a681ac8f9116cb71cb40b87a9b3420ac8bd3c5c576c4cd9236b897ad46a",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 37,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/src/agent_tools.py": {
+      "filePath": "legacy/src/agent_tools.py",
+      "contentHash": "6d0832e7eaf3771c9eab7f57c841e87b24ed764a275643d67d3ad6f83d6a66f8",
+      "functions": [
+        {
+          "name": "get_cached_huggingface_embeddings",
+          "params": [
+            "model_name"
+          ],
+          "exported": true,
+          "lineCount": 17
+        },
+        {
+          "name": "query_telemetry_db",
+          "params": [
+            "sql_query"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 41
+        },
+        {
+          "name": "fetch_corridor_conditions",
+          "params": [
+            "latitude",
+            "longitude"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 26
+        },
+        {
+          "name": "search_compliance_sop",
+          "params": [
+            "query"
+          ],
+          "returnType": "str",
+          "exported": true,
+          "lineCount": 16
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "urllib",
+          "specifiers": [
+            "urllib"
+          ]
+        },
+        {
+          "source": "requests",
+          "specifiers": [
+            "requests"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "dotenv",
+          "specifiers": [
+            "load_dotenv"
+          ]
+        },
+        {
+          "source": "sqlalchemy",
+          "specifiers": [
+            "create_engine",
+            "text"
+          ]
+        },
+        {
+          "source": "langchain_core.tools",
+          "specifiers": [
+            "tool"
+          ]
+        },
+        {
+          "source": "langchain_openai",
+          "specifiers": [
+            "OpenAIEmbeddings"
+          ]
+        },
+        {
+          "source": "langchain_pinecone",
+          "specifiers": [
+            "PineconeVectorStore"
+          ]
+        }
+      ],
+      "exports": [
+        "get_cached_huggingface_embeddings",
+        "query_telemetry_db",
+        "fetch_corridor_conditions",
+        "search_compliance_sop"
+      ],
+      "totalLines": 180,
+      "hasStructuralAnalysis": true
+    },
+    "legacy/src/orchestrator.py": {
+      "filePath": "legacy/src/orchestrator.py",
+      "contentHash": "1d25a0fcb756118040f643453952c7d05cd1cbd5dbd2e040c8dee0e539b7973b",
+      "functions": [
+        {
+          "name": "reasoning_node",
+          "params": [
+            "state"
+          ],
+          "exported": true,
+          "lineCount": 3
+        }
+      ],
+      "classes": [
+        {
+          "name": "AgentState",
+          "methods": [],
+          "properties": [
+            "messages"
+          ],
+          "exported": true,
+          "lineCount": 2
+        }
+      ],
+      "imports": [
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "dotenv",
+          "specifiers": [
+            "load_dotenv"
+          ]
+        },
+        {
+          "source": "typing",
+          "specifiers": [
+            "Annotated",
+            "TypedDict"
+          ]
+        },
+        {
+          "source": "langchain_core.messages",
+          "specifiers": [
+            "BaseMessage",
+            "SystemMessage"
+          ]
+        },
+        {
+          "source": "langgraph.graph",
+          "specifiers": [
+            "StateGraph",
+            "START",
+            "END"
+          ]
+        },
+        {
+          "source": "langgraph.graph.message",
+          "specifiers": [
+            "add_messages"
+          ]
+        },
+        {
+          "source": "langgraph.prebuilt",
+          "specifiers": [
+            "ToolNode",
+            "tools_condition"
+          ]
+        },
+        {
+          "source": "langgraph.checkpoint.memory",
+          "specifiers": [
+            "MemorySaver"
+          ]
+        },
+        {
+          "source": "src.agent_tools",
+          "specifiers": [
+            "query_telemetry_db",
+            "fetch_corridor_conditions",
+            "search_compliance_sop"
+          ]
+        }
+      ],
+      "exports": [
+        "AgentState",
+        "reasoning_node"
+      ],
+      "totalLines": 119,
+      "hasStructuralAnalysis": true
+    },
+    "legacy/src/prompts/system_prompt.txt": {
+      "filePath": "legacy/src/prompts/system_prompt.txt",
+      "contentHash": "209cc6f848eb9520949c63019ac272460ba8c392042eb59cdce15a73152f7658",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 28,
+      "hasStructuralAnalysis": false
+    },
+    "legacy/src/ui.py": {
+      "filePath": "legacy/src/ui.py",
+      "contentHash": "7cc12b389944892b80936f204342e4fab8f987c016ec9f2d90215d31dff33219",
+      "functions": [
+        {
+          "name": "write_audit_log",
+          "params": [
+            "session_id",
+            "node_name",
+            "tool_name",
+            "content"
+          ],
+          "exported": true,
+          "lineCount": 16
+        }
+      ],
+      "classes": [],
+      "imports": [
+        {
+          "source": "os",
+          "specifiers": [
+            "os"
+          ]
+        },
+        {
+          "source": "sys",
+          "specifiers": [
+            "sys"
+          ]
+        },
+        {
+          "source": "uuid",
+          "specifiers": [
+            "uuid"
+          ]
+        },
+        {
+          "source": "json",
+          "specifiers": [
+            "json"
+          ]
+        },
+        {
+          "source": "urllib",
+          "specifiers": [
+            "urllib"
+          ]
+        },
+        {
+          "source": "pathlib",
+          "specifiers": [
+            "Path"
+          ]
+        },
+        {
+          "source": "dotenv",
+          "specifiers": [
+            "load_dotenv"
+          ]
+        },
+        {
+          "source": "streamlit",
+          "specifiers": [
+            "st"
+          ]
+        },
+        {
+          "source": "pandas",
+          "specifiers": [
+            "pd"
+          ]
+        },
+        {
+          "source": "sqlalchemy",
+          "specifiers": [
+            "create_engine",
+            "text"
+          ]
+        },
+        {
+          "source": "langchain_core.messages",
+          "specifiers": [
+            "HumanMessage",
+            "ToolMessage"
+          ]
+        },
+        {
+          "source": "src.orchestrator",
+          "specifiers": [
+            "fde_agent"
+          ]
+        }
+      ],
+      "exports": [
+        "write_audit_log"
+      ],
+      "totalLines": 297,
+      "hasStructuralAnalysis": true
+    },
+    "pyproject.toml": {
+      "filePath": "pyproject.toml",
+      "contentHash": "de270c0b4c2e89a26614bb975441e7172394f2f99cc5daa920b2080907f06af0",
+      "functions": [],
+      "classes": [],
+      "imports": [],
+      "exports": [],
+      "totalLines": 13,
+      "hasStructuralAnalysis": false
+    }
+  }
+}
