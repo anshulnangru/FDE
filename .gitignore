@@ -9,3 +9,7 @@ venv/
 
 # Large source downloads (reproducible via scripts/setup_wwi.sh)
 data/source/wwi/
+
+# Generated dataset (reproducible from WWI + seed)
+data/generated/
+data/source/ofac/

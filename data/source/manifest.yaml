@@ -7,3 +7,12 @@
   sha256: e842bad6ce02f74f166947e559dab1b476edd7eaae3da2ab9e3f522f1dd87124
   retrieved_at: 2026-11-25
   path: data/source/wwi/WideWorldImporters-Full.bak
+- id: ofac_sdn
+  name: OFAC Specially Designated Nationals list (SDN.CSV)
+  url: https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV
+  license: US Government public data (US Treasury, no stated restrictions)
+  bytes: 5855269
+  sha256: 89b2a6d6d825d3a0a5033c9d523ef8a5e05a0b766ccff1ad934aea7436da49b9
+  retrieved_at: 2026-11-28
+  path: data/source/ofac/sdn.csv
+  note: only entity rows (type -0-) are used; individuals are never used, so no personal data enters the dataset

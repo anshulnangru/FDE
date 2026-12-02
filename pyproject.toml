@@ -3,10 +3,20 @@ name = "invoice-assurance"
 version = "0.1.0"
 description = "Invoice & Contract Assurance (Procure-to-Pay) with a custom MCP server. See docs/PLAN.md."
 requires-python = ">=3.12,<3.13"
-dependencies = ["pydantic-settings>=2.6"]
+dependencies = [
+    "pillow>=13.0.0",
+    "pydantic-settings>=2.6",
+    "pymssql>=2.4.6",
+    "pypdfium2>=5.15.2",
+    "rapidfuzz>=3.14.6",
+    "reportlab>=5.1.2",
+]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "hypothesis>=6.170.23",
+    "pytest>=8",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
