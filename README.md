@@ -1,4 +1,10 @@
-# Invoice, Procurement and Audit Automation
+# QuietAudit
+
+**Invoice, procurement and audit automation.** The audit runs quietly; people make the call.
+
+Try it: **https://quietaudit.vercel.app**. Press *Take the guided tour* (or *Skip the tour and open the demo*) to use the
+full product with a sample company, no sign-up. Switch roles from the bar at the top to see what a clerk, auditor,
+payments officer or manager sees.
 
 Takes in supplier paperwork in any common form (PDF, scans and photos, spreadsheets, CSV, text, voice notes), opens a
 case for each item, works out what it is (payment request, return, purchase order, stuck stock, error report, hazard,
@@ -8,6 +14,9 @@ Approved invoices join a payment queue; a person releases each payment. The syst
 
 Every decision shows its evidence with the file and page or row it came from. Code decides money (exact decimals);
 AI helps summarise and answer questions, with citations, and can never sign anything off.
+
+The browser UI works on phones, tablets and wide screens, follows the system light or dark setting (with a switch in
+the top bar), and marks features that are not built yet as *Soon* in the sidebar.
 
 The same service layer is reachable three ways: the HTTP API on `http://127.0.0.1:8000` (which the browser UI in
 `frontend/` uses), and an MCP server for AI agents on `http://127.0.0.1:8765/mcp` (or stdio).
