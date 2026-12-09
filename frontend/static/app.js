@@ -38,9 +38,24 @@ function fmtDate(v) {
   const thisYear = d.getFullYear() === new Date().getFullYear();
   return d.toLocaleString(undefined, { year: thisYear ? undefined : "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+/* theme: follows the system setting until the person picks one with the theme button (remembered per browser) */
+const DARK_Q = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  const t = localStorage.getItem("theme") || (DARK_Q.matches ? "dark" : "light");
+  document.documentElement.dataset.theme = t;
+  document.getElementById("theme-btn")?.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+}
+applyTheme();
+DARK_Q.addEventListener("change", applyTheme);
+document.getElementById("theme-btn")?.addEventListener("click", () => {
+  localStorage.setItem("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark"); applyTheme();
+});
 function money(amount, currency) {
   if (amount == null || amount === "") return "";
-  return currency ? `${amount} ${currency}` : String(amount);
+  const n = Number(amount);
+  if (!currency || !Number.isFinite(n)) return currency ? `${amount} ${currency}` : String(amount);
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(n); } // display only; stored values stay exact
+  catch { return `${amount} ${currency}`; }
 }
 function val(v) {
   if (v == null || v === "") return h("span", { class: "muted", text: "none" });
@@ -393,7 +408,7 @@ $("#demo-skip").addEventListener("click", () => startDemo("admin"));
 
 /* Six short steps. Pictures are built from plain elements and animated in CSS (reduced motion shows them still). */
 const TOUR = [
-  { t: "Welcome to ClearLedger", d: "Supplier paperwork in. Checked, explained decisions out.", art: () => h("div", { class: "art art-hello" },
+  { t: "Welcome to QuietAudit", d: "Supplier paperwork in. Checked, explained decisions out.", art: () => h("div", { class: "art art-hello" },
       h("span", { class: "mark big", "aria-hidden": "true" }), h("div", { class: "orbit" }, ["PDF", "Scan", "Excel", "Voice"].map((x) => h("i", { text: x })))) },
   { t: "Any format becomes a case", d: "PDFs, photos, spreadsheets, even voice notes. Each one is read, sorted and routed.", art: () => h("div", { class: "art art-intake" },
       h("div", { class: "files" }, [["PDF", "invoice.pdf"], ["IMG", "receipt.jpg"], ["XLS", "statement.xlsx"], ["MP3", "voice-note.mp3"]].map(([k, n]) => h("div", { class: "file" }, h("b", { text: k }), n))),
@@ -659,7 +674,7 @@ async function route() {
       e.requestId ? h("p", { class: "small muted", text: `Request ${e.requestId}` }) : "");
   }
   const h1 = main.querySelector("h1");
-  document.title = (h1 ? h1.textContent + " · " : "") + "ClearLedger";
+  document.title = (h1 ? h1.textContent + " · " : "") + "QuietAudit";
 }
 window.addEventListener("hashchange", () => { route(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
 
@@ -709,7 +724,7 @@ function table(rows, cols, { caption, empty = "Nothing here." } = {}) {
     h("thead", {}, h("tr", {}, cols.map(([k, l]) => h("th", { scope: "col", class: numeric(k) ? "num" : null, text: l })))),
     h("tbody", {}, rows.map((r) => h("tr", r.case_id ? { class: "rowlink", onclick: (e) => {
       if (!e.target.closest("a,button,input,select,label,summary")) location.hash = `#/cases/${encodeURIComponent(r.case_id)}`; } } : {},
-      cols.map(([k, , f]) => h("td", { class: [numeric(k) ? "num" : "", /(_at|_date|_id|^ts|^amount|^state|^priority|^status|^recommendation)$/.test(k) ? "nw" : ""].join(" ").trim() || null }, f ? f(r) : fmt(k, r))))))));
+      cols.map(([k, l, f]) => h("td", { "data-label": l, class: [numeric(k) ? "num" : "", /(_at|_date|_id|^ts|^amount|^state|^priority|^status|^recommendation|^workflow|^department|^kind)$/.test(k) ? "nw" : ""].join(" ").trim() || null }, f ? f(r) : fmt(k, r))))))));
 }
 function kv(obj, skip = []) {
   return h("dl", { class: "kv" }, Object.entries(obj || {}).filter(([k]) => !skip.includes(k))
@@ -771,15 +786,13 @@ async function viewHome() {
   const side = [];
   const flags = (d.risk_flags || []).slice(0, 6);
   if (flags.length) side.push(h("section", { class: "card" }, h("h2", { text: "Top risk flags" }),
-    h("ul", { class: "bars" }, flags.map((f) => { const max = Number(flags[0].n) || 1; const bar = h("i");
-      bar.style.width = `${Math.max(4, Math.round(100 * Number(f.n) / max))}%`; // CSSOM, allowed by the CSP
-      return h("li", {}, h("span", { text: human(f.flag) }), h("b", { text: String(f.n) }), h("span", { class: "bar" }, bar)); }))));
+    h("ul", { class: "plain" }, flags.map((f) => h("li", { class: "spread" }, h("span", { text: human(f.flag) }), h("b", { text: String(f.n) }))))));
   const recs = d.recommendations || [];
   if (recs.length) side.push(h("section", { class: "card" }, h("h2", { text: "Payment requests by suggestion" }),
     h("ul", { class: "plain" }, recs.map((r) => h("li", { class: "spread" }, recBadge(r.recommendation === "n/a" ? "" : r.recommendation) || h("span", { class: "muted", text: "Not checked yet" }), h("b", { text: String(r.n) }))))));
 
-  const wrap = h("div", { class: "home" }, h("div", { class: "page-head" },
-    h("div", {}, h("h1", { text: hello }), h("p", { class: "sub", text: homeIntro(m) })), primary.length ? h("div", { class: "row" }, primary) : null));
+  const wrap = h("div", { class: "home" }, h("section", { class: "hero" }, h("div", { class: "page-head" },
+    h("div", {}, h("h1", { text: hello }), h("p", { class: "sub", text: homeIntro(m) })), primary.length ? h("div", { class: "row" }, primary) : null)));
   if (tiles.length) wrap.append(h("div", { class: "kpis" }, tiles));
   if (can("admin") || can("finding.waive")) { const sc = await supplierChangesPanel(); if (!sc.querySelector(".empty")) wrap.append(sc); }
   wrap.append(h("div", { class: "split" },

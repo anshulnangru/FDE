@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClearLedger</title>
-<meta name="theme-color" content="#f6f7f9">
+<title>QuietAudit</title>
+<meta name="description" content="QuietAudit checks every supplier invoice against your records, so your team only steps in to decide.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0d2b33">
 <link rel="preload" href="/static/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/RedHatDisplay-Bold.otf" as="font" type="font/otf" crossorigin>
 <link rel="stylesheet" href="/static/app.css">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <script src="/static/app.js" defer></script>
@@ -15,21 +18,22 @@
 
 <section id="signin" class="signin" aria-labelledby="signin-title" hidden>
   <div class="signin-brand">
-    <div class="logo"><span class="mark" aria-hidden="true"></span>ClearLedger</div>
+    <div class="logo"><span class="mark" aria-hidden="true"></span>QuietAudit</div>
     <div class="signin-pitch">
-      <h2>Every invoice checked. Every payment decided by a person.</h2>
+      <h2>The audit runs quietly. You make the call.</h2>
+      <p>Every supplier invoice is checked against your purchase orders, receipts and supplier records before anyone has to look.</p>
       <ul>
         <li>Supplier paperwork in any format becomes a tracked case.</li>
         <li>Each check cites the file and page it came from.</li>
         <li>The system recommends; your team approves and releases.</li>
       </ul>
     </div>
-    <p class="signin-foot">Read-only AI · Row-level security per company · Tamper-evident audit trail</p>
+    <p class="signin-foot">The assistant reads, never pays. Each company's data stays separate, and every decision is kept in a tamper-evident trail.</p>
   </div>
   <div class="signin-form">
     <div class="signin-col">
     <section class="demo-cta" id="demo-cta" aria-labelledby="demo-cta-h" hidden>
-      <h2 id="demo-cta-h">Exploring ClearLedger?</h2>
+      <h2 id="demo-cta-h">See QuietAudit at work</h2>
       <p>No sign-up. A 1-minute guided tour, then the full product with a sample company.</p>
       <button class="btn lg" id="demo-tour" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Take the guided tour</button>
       <button class="link small" id="demo-skip" type="button">Skip the tour and open the demo</button>
@@ -54,7 +58,7 @@
 
 <div id="app" class="shell" hidden>
   <aside id="rail" class="rail" aria-label="Main navigation">
-    <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-name">ClearLedger</span></div>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-name">QuietAudit</span></div>
     <div class="co" id="rail-co"></div>
     <nav><ul id="nav"></ul></nav>
     <button class="rail-toggle" id="rail-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar ([)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -78,6 +82,7 @@
         <button class="kbd-hint" id="cmd-open" type="button" aria-label="Open command menu" title="Command menu"><kbd>Ctrl</kbd><kbd>K</kbd></button>
       </form>
       <div class="top-right">
+        <button class="icon-btn theme-btn" id="theme-btn" type="button" aria-label="Switch to dark theme" title="Theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
         <a class="btn" id="top-upload" href="#/upload" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add documents</a>
         <div class="bell" id="bell-wrap">
           <button class="icon-btn" id="bell" type="button" aria-expanded="false" aria-controls="bell-pop" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="count" id="bell-count" hidden></span></button>

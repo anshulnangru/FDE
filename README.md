@@ -21,7 +21,7 @@ frontend/   Static browser UI (HTML/CSS/JS, no build step). Talks to the backend
 
 | Part | Where | Free tier |
 |---|---|---|
-| UI | Vercel, https://clearledger-fde.vercel.app (`frontend/vercel.json` forwards `/v1/*` to the API) | Hobby |
+| UI | Vercel, https://quietaudit.vercel.app (`frontend/vercel.json` forwards `/v1/*` to the API) | Hobby |
 | API, workers, scheduler, MCP | Docker on EC2 (Mumbai, t3.small, Elastic IP), HTTPS by Caddy at `52-66-147-171.sslip.io` | AWS credit |
 | Postgres (records, RLS per company) | Supabase, Mumbai, session pooler | 500 MB |
 | Files (originals, OCR cache) | Cloudflare R2, bucket `clearledger-files` | 10 GB |
@@ -56,7 +56,7 @@ CRM stand-in and an example customer tool. Everything binds to 127.0.0.1. The fi
 speech-to-text over the demo set and takes several minutes.
 
 The local API is on **http://127.0.0.1:8000** (API only, docs at `/docs`). The UI is the
-separate `frontend/` (deployed at https://clearledger-fde.vercel.app, which talks to the hosted API). Choose company `wwi` or `nwt`, and sign in as `clerk`, `auditor`, `payments`,
+separate `frontend/` (deployed at https://quietaudit.vercel.app, which talks to the hosted API). Choose company `wwi` or `nwt`, and sign in as `clerk`, `auditor`, `payments`,
 `manager`, `admin`, `warehouse`, `procurement`, `safety` or `finops`. The demo password is printed by the script
 (it is `DEMO_PASSWORD` in `.env`).
 
