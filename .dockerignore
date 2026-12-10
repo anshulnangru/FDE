@@ -3,7 +3,6 @@
 .env
 .env.*
 backups
-.ua
 **/__pycache__
 .pytest_cache
 .hypothesis
@@ -23,8 +22,6 @@ docs
 .claude
 .agents
 .github
-.ua
-.understand-anything
 skills-lock.json
 README.md
 vercel.json
