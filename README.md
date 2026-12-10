@@ -64,7 +64,8 @@ and answers questions with citations, but it can never approve anything.
 
 ## Run it locally
 
-You need Docker.
+You need Docker, and a copy of the `data/` folder (reference data, payment policy and evaluation labels) in the
+project root. It isn't in this repository, so ask the maintainer for it. The tests and deploy script need it too.
 
 ```bash
 ./scripts/start.sh
@@ -118,7 +119,6 @@ src/
 tests/            pytest suite
 scripts/          start, deploy, SQL schema and migrations
 config/           AI models and companies
-data/             reference data, payment policy, evaluation labels
 ui/               the web app
 ```
 

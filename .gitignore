@@ -1,11 +1,17 @@
-# Secrets and keys
+# Secrets
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 
-# Python, tests, tooling caches
+# Data (kept locally, never pushed)
+/data/
+/processed_data/
+/backups/
+/supabase/
+
+# Python
 __pycache__/
 *.py[cod]
 .venv/
@@ -17,26 +23,13 @@ venv/
 .coverage
 htmlcov/
 
-# Frontend / Vercel
+# Web
 node_modules/
 .vercel/
-npm-debug.log*
 
-# Data that is downloaded or generated (see scripts/)
-data/source/wwi/
-data/source/ofac/
-data/generated/
-data/cache/
-data/store/
-data/inbox/
-data/models/
-data/eval/inputs/report_*.json
-supabase/.temp/
-backups/
-
-# Local notes, AI and design tooling, not part of the product
-docs/
-design-system/
+# Local notes and AI tooling
+/docs/
+/design-system/
 .github/
 .claude/
 .agents/
@@ -44,17 +37,18 @@ design-system/
 .understand-anything/
 skills-lock.json
 
-# Screenshots, archives and scratch files
-*.tgz
+# Archives, screenshots and scratch files
 *.zip
+*.tgz
 *.tar.gz
-Screenshot*.png
+*.bak
 *.tmp
+*.log
+Screenshot*.png
 
-# Editors, OS, logs
+# Editors and OS
 .idea/
 .vscode/
 *.swp
 .DS_Store
 Thumbs.db
-*.log
