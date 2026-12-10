@@ -64,8 +64,7 @@ and answers questions with citations, but it can never approve anything.
 
 ## Run it locally
 
-You need Docker, and a copy of the `data/` folder (reference data, payment policy and evaluation labels) in the
-project root. It isn't in this repository, so ask the maintainer for it. The tests and deploy script need it too.
+You need Docker.
 
 ```bash
 ./scripts/start.sh
@@ -96,10 +95,18 @@ zero unsafe approvals.
 
 ## Deploy
 
-| What | How |
-|---|---|
-| Backend | `./scripts/deploy.sh` (copies the code and `.env.prod` to the server, then rebuilds) |
-| UI | `vercel deploy --prod` inside `ui/` |
+**UI:** run `vercel deploy --prod` inside `ui/`.
+
+**Backend:** run this in the project root. It copies the code and `.env.prod` to the server, then rebuilds.
+
+```bash
+rsync -az --delete --exclude '.*/' --exclude tests --exclude ui --exclude docs --exclude backups --exclude '.env*' \
+  --include 'data/' --include 'data/reference/***' --include 'data/policy/***' --include 'data/generated/' \
+  --include 'data/generated/*/' --include 'data/generated/*.json' --include 'data/generated/*/*.json' \
+  --include 'data/generated/*/*.yaml' --exclude 'data/**' ./ ubuntu@52.66.147.171:~/backend/
+ssh ubuntu@52.66.147.171 'umask 077; cat > ~/backend/.env' < .env.prod
+ssh ubuntu@52.66.147.171 'cd ~/backend && docker compose -f compose.yaml -f compose.prod.yaml up -d --build'
+```
 
 The server stores no data, so it can be replaced at any time. Database migrations run on every start.
 
@@ -117,8 +124,9 @@ src/
   mcp_server/     tools for AI agents
   integrations/   CRM and customer tools
 tests/            pytest suite
-scripts/          start, deploy, SQL schema and migrations
+scripts/          start script, SQL schema and migrations
 config/           AI models and companies
+data/             reference data, payment policy, evaluation labels
 ui/               the web app
 ```
 
