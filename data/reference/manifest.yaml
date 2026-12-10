@@ -1,0 +1,16 @@
+# Reference data the product reads (not documents). Committed so a clean clone runs with no SQL Server and no network.
+# `as_of` is the date the data was taken from its source; it is shown with every check that uses it.
+- id: wwi_erp_snapshot
+  name: Wide World Importers ERP snapshot (suppliers, purchase orders with received quantities, supplier invoices)
+  path: data/reference/wwi_erp_snapshot.json
+  source: WideWorldImporters OLTP on SQL Server (uv run python -m datagen.generate_scenarios --refresh-snapshot)
+  license: MIT (microsoft/sql-server-samples)
+  as_of: "2026-11-28"
+  sha256: ebc79a428e12fbc4e4f3410b1da7b5387f9ce5392daf974ab8eda08edddf03c9
+- id: ofac_sdn
+  name: OFAC Specially Designated Nationals list (SDN.CSV, entity rows only are used)
+  path: data/reference/ofac_sdn.csv
+  source: https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.CSV
+  license: US Government public data
+  as_of: "2026-11-28"
+  sha256: 89b2a6d6d825d3a0a5033c9d523ef8a5e05a0b766ccff1ad934aea7436da49b9
