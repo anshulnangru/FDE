@@ -17,3 +17,14 @@ data/generated/*/documents
 data/generated/*/inputs
 data/generated/*/*.pdf
 data/generated/*/contracts
+# repo files the API image does not need
+ui
+docs
+.claude
+.agents
+.github
+.ua
+.understand-anything
+skills-lock.json
+README.md
+vercel.json

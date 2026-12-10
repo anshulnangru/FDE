@@ -22,16 +22,16 @@ node_modules/
 .vercel/
 npm-debug.log*
 
-# Backend data that is downloaded or generated (see backend/scripts)
-backend/data/source/wwi/
-backend/data/source/ofac/
-backend/data/generated/
-backend/data/cache/
-backend/data/store/
-backend/data/inbox/
-backend/data/models/
-backend/data/eval/inputs/report_*.json
-backend/supabase/.temp/
+# Data that is downloaded or generated (see scripts/)
+data/source/wwi/
+data/source/ofac/
+data/generated/
+data/cache/
+data/store/
+data/inbox/
+data/models/
+data/eval/inputs/report_*.json
+supabase/.temp/
 backups/
 
 # Local notes, AI and design tooling, not part of the product
