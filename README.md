@@ -1,258 +1,135 @@
 # QuietAudit
 
-**Invoice, procurement and audit automation.** The audit runs quietly; people make the call.
+**The audit runs quietly. You make the call.**
 
-Try it: **https://quietaudit.vercel.app**. Press *Take the guided tour* (or *Skip the tour and open the demo*) to use the
-full product with a sample company, no sign-up. Switch roles from the bar at the top to see what a clerk, auditor,
-payments officer or manager sees.
+QuietAudit checks every supplier invoice against your purchase orders, deliveries, contracts and supplier records
+before anyone has to look. People approve; the system never moves money.
 
-Takes in supplier paperwork in any common form (PDF, scans and photos, spreadsheets, CSV, text, voice notes), opens a
-case for each item, works out what it is (payment request, return, purchase order, stuck stock, error report, hazard,
-other), routes it to the right team with a due date, checks it against purchase orders, deliveries, contracts and
-earlier invoices, fills the company form, writes a pre-audit summary, and puts it in front of a human auditor.
-Approved invoices join a payment queue; a person releases each payment. The system never moves money.
+**Live demo:** https://quietaudit.vercel.app (no sign-up: take the guided tour or skip straight into a sample company)
 
-Every decision shows its evidence with the file and page or row it came from. Code decides money (exact decimals);
-AI helps summarise and answer questions, with citations, and can never sign anything off.
+---
 
-The browser UI works on phones, tablets and wide screens, follows the system light or dark setting (with a switch in
-the top bar), and marks features that are not built yet as *Soon* in the sidebar.
+## What it does
 
-The same service layer is reachable three ways: the HTTP API on `http://127.0.0.1:8000` (which the browser UI in
-`ui/` uses), and an MCP server for AI agents on `http://127.0.0.1:8765/mcp` (or stdio).
+1. **Takes in anything.** PDFs, scans and photos, spreadsheets, CSV, text files and voice notes.
+2. **Opens a case.** Works out what each document is (invoice, return, purchase order, hazard report…) and routes it
+   to the right team with a due date.
+3. **Checks it.** Arithmetic, duplicates, 3-way match, contract prices and terms, changed bank details and sanctions
+   screening. Every finding points to the file and page or row it came from.
+4. **Hands it to a person.** An auditor sees a pre-audit summary and decides. Approved invoices join a payment queue,
+   and a person releases each payment.
 
-## Layout and deployment
+**Code decides money, AI assists.** All amounts are exact decimals checked by plain code. AI reads scans, summarises
+and answers questions with citations, but it can never approve anything.
+
+## How it works
 
 ```
-src/          Python API, workers, agents, MCP server (one Docker image). No UI.
-  api/          HTTP API (FastAPI)            services/   business logic, one call path
-  core/         checks engine, money, policy  workflow/   case state machines
-  agents/       AI assistant and specialists  retrieval/  keyword, vector and hybrid search
-  ingest/ parsers/ extraction/                document intake, OCR, field extraction
-  mcp_server/   MCP tools for AI agents       integrations/ CRM and customer tools
-tests/        pytest suite (unit + integration against Postgres)
-scripts/      start script, SQL schema and migrations
-config/       AI models, tenants
-data/         reference data, policy, evaluation labels (generated data is git-ignored)
-ui/           Static browser UI (HTML/CSS/JS, no build step), deployed on Vercel. Talks to the API only through /v1.
+ Browser (ui/, on Vercel)
+        │  /v1/*
+        ▼
+ FastAPI ───────────────┐            MCP server (for AI agents)
+        │               │                    │
+        ▼               ▼                    ▼
+   services/  ── one call path: token → role → rate limit → company-scoped transaction → audit log
+        │
+        ├── ingest + parsers     read files, OCR, speech-to-text
+        ├── core                 checks engine and payment policy (fails closed)
+        ├── workflow             case states and hand-offs between teams
+        ├── agents               AI assistant with tools and citations
+        └── retrieval            keyword, vector and hybrid search
+        │
+        ▼
+ Postgres (row-level security per company) · Pinecone (vectors) · R2 (files)
 ```
 
-| Part | Where | Free tier |
-|---|---|---|
-| UI | Vercel, https://quietaudit.vercel.app (`ui/vercel.json` forwards `/v1/*` to the API) | Hobby |
-| API, workers, scheduler, MCP | Docker on EC2 (Mumbai, t3.small, Elastic IP), HTTPS by Caddy at `52-66-147-171.sslip.io` | AWS credit |
-| Postgres (records, RLS per company) | Supabase, Mumbai, session pooler | 500 MB |
-| Files (originals, OCR cache) | Cloudflare R2, bucket `clearledger-files` | 10 GB |
-| Vectors | Pinecone, index `clearledger-chunks`, one namespace per company | Starter |
-| Models, OCR, speech, embeddings | Gemini, Groq, Cerebras, OpenRouter, Voyage (`config/ai.yaml`) | free tiers |
+- **Multi-company.** Every table is locked to one company by Postgres row-level security. A request without a
+  company sees nothing.
+- **Tamper-evident.** Every action is written to a hash-chained audit log.
+- **Fail closed.** If a check can't run (a missing reference file, say), the invoice is held, never passed.
+- **Untrusted input.** Text inside documents is treated as data and never followed as instructions.
 
-The server keeps no data: it can be replaced at any time.
+## Tech stack
 
-Deploy the backend (from the repo root, production settings in the git-ignored `.env.prod`):
+| Part | Built with |
+|---|---|
+| UI | Plain HTML, CSS and JavaScript (no build step), hosted on Vercel |
+| API | Python 3.12, FastAPI, Uvicorn, Pydantic |
+| Database | Postgres with row-level security (Supabase in production) |
+| Search | Postgres full-text search, Voyage embeddings, pgvector or Pinecone |
+| AI | Gemini, Groq, Cerebras and OpenRouter models with automatic fallback ([config/ai.yaml](config/ai.yaml)) |
+| Agents | MCP server with 27 tools, plus agent-to-agent (A2A) endpoints |
+| Files | Cloudflare R2 |
+| Hosting | Docker Compose on AWS EC2, HTTPS by Caddy |
 
-```bash
-rsync -az --delete --exclude '.*/' --exclude tests --exclude ui --exclude docs --exclude backups --exclude '.env*' --include 'data/' --include 'data/reference/***' \
-  --include 'data/policy/***' --include 'data/generated/' --include 'data/generated/*/' --include 'data/generated/*.json' \
-  --include 'data/generated/*/*.json' --include 'data/generated/*/*.yaml' --exclude 'data/**' ./ ubuntu@52.66.147.171:~/backend/
-ssh ubuntu@52.66.147.171 'umask 077; cat > ~/backend/.env' < .env.prod
-ssh ubuntu@52.66.147.171 'cd ~/backend && docker compose -f compose.yaml -f compose.prod.yaml up -d --build'
-```
+## Run it locally
 
-The server's `init` service applies schema migrations on every start. Demo documents are loaded once from a workstation
-(`set -a; . ./.env.prod; set +a; uv run python -m load_samples`). Deploy the UI with `vercel deploy --prod` in `ui/`.
-
-## Run locally (one command)
-
+You need Docker.
 
 ```bash
 ./scripts/start.sh
 ```
 
-It creates `.env` with random secrets if missing, then builds and starts Postgres, a one-shot `init` (migrations,
-reference data, demo documents in every format, demo users), the API, the workflow worker, the MCP server, a local
-CRM stand-in and an example customer tool. Everything binds to 127.0.0.1. The first start runs OCR and
-speech-to-text over the demo set and takes several minutes.
+This creates a `.env` with fresh secrets, starts Postgres and every service, and loads demo data. The first run
+takes a few minutes while it reads the sample documents.
 
-The local API is on **http://127.0.0.1:8000** (API only, docs at `/docs`). The UI is the
-separate `ui/` (deployed at https://quietaudit.vercel.app, which talks to the hosted API). Choose company `wwi` or `nwt`, and sign in as `clerk`, `auditor`, `payments`,
-`manager`, `admin`, `warehouse`, `procurement`, `safety` or `finops`. The demo password is printed by the script
-(it is `DEMO_PASSWORD` in `.env`).
+- API: http://127.0.0.1:8000 (interactive docs at `/docs`)
+- MCP server: http://127.0.0.1:8765/mcp
+- Sign in to company `wwi` or `nwt` as `clerk`, `auditor`, `payments`, `manager`, `admin`, `warehouse`,
+  `procurement`, `safety` or `finops`. The script prints the demo password.
 
-The sections below describe the original invoice-assurance core, which the platform builds on.
+The web app in `ui/` talks to the hosted API. To use it with your local API, change the two URLs in
+`ui/vercel.json` and run `vercel dev` inside `ui/`.
 
-Get a token (tokens are stored hashed; the plaintext is printed once):
+## Tests
 
-```bash
-docker compose run --rm init python -m load_reference token wwi alice agent     # tenant, principal, role
-TOKEN=...   # the printed value
-curl -s 127.0.0.1:8000/health
-curl -s -H "Authorization: Bearer $TOKEN" -F file=@some-invoice.pdf 127.0.0.1:8000/v1/documents
-curl -s -H "Authorization: Bearer $TOKEN" "127.0.0.1:8000/v1/search?q=termination+notice&k=3"
-curl -s -H "Authorization: Bearer $TOKEN" 127.0.0.1:8000/v1/invoices/<document_id>/evaluation
-```
-
-Roles: `agent`/`analyst` (read, write), `approver` (read, write, decide), `auditor` (read, audit). The tenant always comes
-from the token, never from a request.
-
-### Without Docker (development)
-
-Needs Python 3.12 and [uv](https://docs.astral.sh/uv/); Postgres still comes from compose.
-
-```bash
-uv sync
-COMPOSE_PROFILES=localdb docker compose up -d --wait postgres
-uv run python -m datagen.generate_scenarios     # sample PDFs into data/generated (deterministic)
-uv run python -m load_reference         # schema, OFAC list, vendor master + contract register per tenant
-uv run python -m load_samples           # ingest every sample PDF through the real ingestion service
-uv run python -m api.app                # http://127.0.0.1:8000  (OpenAPI docs at /docs)
-uv run python -m mcp_server.server --http      # http://127.0.0.1:8765/mcp, bearer token required
-ASSURANCE_TOKEN=... uv run python -m mcp_server.server   # stdio, for a local MCP client
-```
-
-## Test
+Needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv run pytest -q
 ```
 
-- Unit tests run anywhere. Integration tests need Postgres (compose); they create and use their own database,
-  `assurance_test`, and never write to the dev database. They skip cleanly when Postgres is not running.
-- `tests/test_decisions_baseline.py` is the regression gate: it scores the dev database (after `load_samples`)
-  against the labels in `data/eval` and requires native-PDF accuracy ≥ the pre-refactor baseline (1.0 on the
-  115-invoice test split) and **zero unsafe approvals**. Only the test reads the labels; the product never does
-  (`tests/test_boundaries.py` enforces that).
-- `tests/test_wwi_snapshot.py` needs the optional live ERP (below) and skips otherwise.
+233 tests. Unit tests run anywhere. Integration tests use their own throwaway database and skip if Postgres isn't
+running. `tests/test_decisions_baseline.py` is the safety gate: decision accuracy must not drop, and there must be
+zero unsafe approvals.
 
-## Architecture
+## Deploy
+
+| What | How |
+|---|---|
+| Backend | `./scripts/deploy.sh` (copies the code and `.env.prod` to the server, then rebuilds) |
+| UI | `vercel deploy --prod` inside `ui/` |
+
+The server stores no data, so it can be replaced at any time. Database migrations run on every start.
+
+## Project structure
 
 ```
-   browser UI (ui/, on Vercel)
-                       |
-            HTTP API (api/app.py)          MCP server (mcp_server/server.py)
-                       \                     /        thin typed wrappers, no logic
-                        services/runtime.py           token -> principal -> scope -> rate limit
-                        (one call path)               -> tenant transaction (RLS) -> operation -> audit
-                     /          |            \
-       services/ingest.py  services/queries.py  retrieval/ (Retriever: keyword = Postgres FTS)
-              |                  |
-   ingest/registry.py      core/engine.py (checks, Decimal money, fail closed)
-   -> parsers/pdf.py       core/policy.py (exception codes -> severity -> decision)
-   -> ingest/schema.py     reference/ (ERP snapshot, OFAC list, registers; each with as_of)
-   -> extraction/ (classify, invoice fields with page + bbox)
-   -> ingest/chunk.py (page-bounded passages)
-                     \             /
-                Postgres 16: document, chunk, invoice, supplier, contract, reference_load,
-                sanctions_*, api_token (hashes), audit_event (append-only, hash-chained)
+src/
+  api/            HTTP API
+  services/       business logic (one call path for API and MCP)
+  core/           checks engine, money and payment policy
+  workflow/       case states
+  agents/         AI assistant and specialists
+  retrieval/      search
+  ingest/  parsers/  extraction/    reading documents
+  mcp_server/     tools for AI agents
+  integrations/   CRM and customer tools
+tests/            pytest suite
+scripts/          start, deploy, SQL schema and migrations
+config/           AI models and companies
+data/             reference data, payment policy, evaluation labels
+ui/               the web app
 ```
 
-Dummy and evaluation data come from `src/datagen/` (generator, planner, PDF renderer, validator, label oracle). It writes `data/generated` and `data/eval`. Product code never imports `datagen` and never reads `data/eval`, and `tests/test_boundaries.py` enforces both.
+## Adding a file format
 
-**Ingestion** (`services/ingest.py`), one service for API upload, the MCP `document_ingest` tool and the sample loader:
-
-1. **Validate:** file name, size limit, non-empty. MCP paths must resolve inside `INGEST_DIR`.
-2. **Dedupe:** `sha256` per tenant. Sending the same file again returns `already_ingested`.
-3. **Detect the format** by magic bytes, and pick the registered parser.
-4. **Parse** into `document/v1` (`ingest/schema.py`): pages plus text segments with a bounding box and confidence.
-   - Image-only pages are OCR'd in a separate, time-limited worker process.
-   - Results are cached by content hash and parser version.
-5. **Classify:** invoice, credit note, quote, statement, contract or other.
-   - Invoices get field extraction with provenance, plus `missing_fields`.
-   - Contracts are linked to the register by contract number.
-6. **Chunk** into page-bounded passages, so each search hit can cite its page.
-7. **Store** the original file, then insert the document, chunks and invoice in one tenant transaction.
-
-The app's database role can only insert these rows, never update or delete them.
-
-**Refusals** are explicit, with an HTTP status:
-- `EMPTY_FILE`
-- `TOO_LARGE`
-- `BAD_FILENAME`
-- `BAD_PATH`
-- `UNSUPPORTED_FORMAT`
-- `CORRUPT`
-- `ENCRYPTED`
-- `TOO_MANY_PAGES`
-- `NO_TEXT`
-- `OCR_TIMEOUT`
-
-Every error, from either interface, uses one envelope: `{code, message, retryable, request_id}`.
-
-**Evaluation** (`assurance_evaluate_invoice`, `GET /v1/invoices/{id}/evaluation`) runs these checks:
-- arithmetic
-- duplicates, including the same invoice resent as a different file
-- PO / 3-way match against the ERP snapshot
-- contract price, payment terms and tax
-- bank details against the vendor master
-- OFAC sanctions screening
-
-The response lists the reference sources used, each with its `as_of` date. If a source is missing or unreadable, the check is reported under `checks_not_performed` (`REFERENCE_UNAVAILABLE`) and the invoice is held. A missing check is never reported as passed.
-
-**Security:**
-- Bearer tokens are stored as sha256 hashes and carry role-based scopes.
-- Postgres row-level security is forced on every tenant table. The app role has no BYPASSRLS, and a forgotten tenant setting returns no rows.
-- Per-principal rate limit.
-- Upload and path validation.
-- PDF text is treated as untrusted data: it is never executed or followed, and search results are marked `untrusted_content`.
-- Every call is audited in a hash chain.
-
-**Reference data** (`data/reference/manifest.yaml`):
-- The ERP snapshot (a read-only extract of the WWI sample database) and the OFAC SDN list (public domain) are committed, each with its `as_of` date and sha256.
-- Each tenant's vendor master and contract register live in `data/generated/<tenant>/`, with their own `reference_manifest.yaml`.
-- The live SQL Server ERP is optional (`docker compose --profile erp …`). It is read through a read-only login (`scripts/mssql_readonly.sql`), never `sa`.
-
-### API endpoints
-
-| Method | Path | Scope |
-|---|---|---|
-| GET | `/health` (no token: DB, OFAC list + as_of, parsers) | – |
-| POST | `/v1/documents` (multipart `file`) → 201 ingested / 200 already ingested | write |
-| GET | `/v1/documents`, `/v1/documents/{id}`, `/{id}/classification`, `/{id}/file` | read |
-| GET | `/v1/search?q=&doc_type=&supplier_id=&k=` (passages with filename + page) | read |
-| GET | `/v1/invoices/{id}`, `/fields`, `/evaluation`, `/duplicates` | read |
-| GET | `/v1/contracts/search?q=`, `/v1/contracts/{supplier_id}?as_of=` | read |
-| GET | `/v1/purchase-orders/{po}`, `/v1/suppliers/{id}`, `/v1/suppliers/{id}/history` | read |
-| POST | `/v1/sanctions/screen` `{"name": ...}` | read |
-| GET | `/v1/reference`, `/v1/policy` | read |
-
-### MCP surface
-
-**Tools.** The first 12 keep their v0.1 contracts, which `tests/snapshots/mcp_tools.json` pins.
-- `intake_list_new`, `intake_classify_document`, `intake_detect_duplicate`
-- `invoice_extract_fields`, `invoice_get`, `assurance_evaluate_invoice`
-- `contract_get_terms`, `contract_search_clauses`
-- `erp_get_purchase_order`, `erp_supplier_history`
-- `vendor_get_profile`, `vendor_screen_sanctions`
-- New in this version: `document_ingest`, `documents_search`, `reference_status`
-
-**Resources:**
-- `policy://ap-policy`
-- `schema://canonical`
-- `contract://{id}` (page-numbered text)
-- `supplier://{id}`
-- `invoice://{id}/document` (the PDF)
-
-There are also 4 prompts.
-
-## How to add a new format
-
-A new format is one module, its tests and one registration. Core code does not change.
-
-1. Write `src/parsers/<format>.py` with a class that has:
-   - `name`, `version`, `mime` and `extension`
-   - `sniff(head: bytes) -> bool`: recognise the format from its first 1 KB
-   - `parse(data: bytes, limits) -> ParsedDocument`: return `document/v1` pages and segments (page, text, bbox in 0..1, confidence). Raise `IngestError` with a code from `ingest/errors.py` for bad input, and respect `limits.max_pages`.
-
-   End the module with `register(YourParser())`.
-2. Register it by adding the module to `PARSER_PLUGINS`, for example `PARSER_PLUGINS=["parsers.pdf","parsers.docx"]` in `.env`.
-3. Add tests: good files, each refusal, and a round-trip through `ParsedDocument.to_json`/`from_json`.
-
-Classification, extraction, chunking, search, dedupe, storage, the API and the MCP tools then work unchanged. `tests/test_extensibility.py` proves this. It defines a throwaway "dummy ledger" format inside the test, registers it through settings, and runs it through ingest, dedupe, search with page citations and document metadata.
-
-Retrievers implement the `Retriever` protocol in `retrieval/` and are selected with `RETRIEVER=`: `keyword` (Postgres full-text) or `hybrid` (full-text plus embeddings, stored in pgvector or Pinecone). The API and MCP contracts do not change.
+Write one parser in `src/parsers/` with `sniff()` and `parse()`, register it, and add it to `PARSER_PLUGINS`.
+Classification, search, the API and the MCP tools pick it up unchanged. `tests/test_extensibility.py` proves it.
 
 ## Known limits
 
-- Invoice field extraction is tuned to the generator's three supplier layouts. An unknown layout is held, never paid, and `missing_fields` lists exactly what could not be read.
-- Contract terms come from the contract register. Contract PDFs are ingested, linked and searchable, but their terms are not parsed from the text.
-- Scanned pages and images are read by cloud vision models (`config/ai.yaml`); only image-only pages are sent.
-- Uploads are timestamped on arrival. Samples keep their generated arrival times.
+- Invoice field extraction is tuned to the three supplier layouts in the sample data. Unknown layouts are held, with
+  the missing fields listed.
+- Contract terms come from the contract register, not from reading the contract PDF.
+- Payments are queued for a person to release; there is no connection to a real bank.
