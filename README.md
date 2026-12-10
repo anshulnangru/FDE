@@ -19,30 +19,39 @@ The browser UI works on phones, tablets and wide screens, follows the system lig
 the top bar), and marks features that are not built yet as *Soon* in the sidebar.
 
 The same service layer is reachable three ways: the HTTP API on `http://127.0.0.1:8000` (which the browser UI in
-`frontend/` uses), and an MCP server for AI agents on `http://127.0.0.1:8765/mcp` (or stdio).
+`ui/` uses), and an MCP server for AI agents on `http://127.0.0.1:8765/mcp` (or stdio).
 
 ## Layout and deployment
 
 ```
-backend/    Python API, workers, agents, MCP server (Docker). No UI.
-frontend/   Static browser UI (HTML/CSS/JS, no build step). Talks to the backend only through /v1.
+src/          Python API, workers, agents, MCP server (one Docker image). No UI.
+  api/          HTTP API (FastAPI)            services/   business logic, one call path
+  core/         checks engine, money, policy  workflow/   case state machines
+  agents/       AI assistant and specialists  retrieval/  keyword, vector and hybrid search
+  ingest/ parsers/ extraction/                document intake, OCR, field extraction
+  mcp_server/   MCP tools for AI agents       integrations/ CRM and customer tools
+tests/        pytest suite (unit + integration against Postgres)
+scripts/      start script, SQL schema and migrations
+config/       AI models, tenants
+data/         reference data, policy, evaluation labels (generated data is git-ignored)
+ui/           Static browser UI (HTML/CSS/JS, no build step), deployed on Vercel. Talks to the API only through /v1.
 ```
 
 | Part | Where | Free tier |
 |---|---|---|
-| UI | Vercel, https://quietaudit.vercel.app (`frontend/vercel.json` forwards `/v1/*` to the API) | Hobby |
+| UI | Vercel, https://quietaudit.vercel.app (`ui/vercel.json` forwards `/v1/*` to the API) | Hobby |
 | API, workers, scheduler, MCP | Docker on EC2 (Mumbai, t3.small, Elastic IP), HTTPS by Caddy at `52-66-147-171.sslip.io` | AWS credit |
 | Postgres (records, RLS per company) | Supabase, Mumbai, session pooler | 500 MB |
 | Files (originals, OCR cache) | Cloudflare R2, bucket `clearledger-files` | 10 GB |
 | Vectors | Pinecone, index `clearledger-chunks`, one namespace per company | Starter |
-| Models, OCR, speech, embeddings | Gemini, Groq, Cerebras, OpenRouter, Voyage (`backend/config/ai.yaml`) | free tiers |
+| Models, OCR, speech, embeddings | Gemini, Groq, Cerebras, OpenRouter, Voyage (`config/ai.yaml`) | free tiers |
 
 The server keeps no data: it can be replaced at any time.
 
-Deploy the backend (from `backend/`, production settings in the git-ignored `.env.prod`):
+Deploy the backend (from the repo root, production settings in the git-ignored `.env.prod`):
 
 ```bash
-rsync -az --delete --exclude .venv --exclude tests --exclude '.env*' --include 'data/' --include 'data/reference/***' \
+rsync -az --delete --exclude '.*/' --exclude tests --exclude ui --exclude docs --exclude backups --exclude '.env*' --include 'data/' --include 'data/reference/***' \
   --include 'data/policy/***' --include 'data/generated/' --include 'data/generated/*/' --include 'data/generated/*.json' \
   --include 'data/generated/*/*.json' --include 'data/generated/*/*.yaml' --exclude 'data/**' ./ ubuntu@52.66.147.171:~/backend/
 ssh ubuntu@52.66.147.171 'umask 077; cat > ~/backend/.env' < .env.prod
@@ -50,13 +59,13 @@ ssh ubuntu@52.66.147.171 'cd ~/backend && docker compose -f compose.yaml -f comp
 ```
 
 The server's `init` service applies schema migrations on every start. Demo documents are loaded once from a workstation
-(`set -a; . ./.env.prod; set +a; uv run python -m load_samples`). Deploy the UI with `vercel deploy --prod` in `frontend/`.
+(`set -a; . ./.env.prod; set +a; uv run python -m load_samples`). Deploy the UI with `vercel deploy --prod` in `ui/`.
 
 ## Run locally (one command)
 
 
 ```bash
-cd backend && ./scripts/start.sh
+./scripts/start.sh
 ```
 
 It creates `.env` with random secrets if missing, then builds and starts Postgres, a one-shot `init` (migrations,
@@ -65,7 +74,7 @@ CRM stand-in and an example customer tool. Everything binds to 127.0.0.1. The fi
 speech-to-text over the demo set and takes several minutes.
 
 The local API is on **http://127.0.0.1:8000** (API only, docs at `/docs`). The UI is the
-separate `frontend/` (deployed at https://quietaudit.vercel.app, which talks to the hosted API). Choose company `wwi` or `nwt`, and sign in as `clerk`, `auditor`, `payments`,
+separate `ui/` (deployed at https://quietaudit.vercel.app, which talks to the hosted API). Choose company `wwi` or `nwt`, and sign in as `clerk`, `auditor`, `payments`,
 `manager`, `admin`, `warehouse`, `procurement`, `safety` or `finops`. The demo password is printed by the script
 (it is `DEMO_PASSWORD` in `.env`).
 
@@ -117,7 +126,7 @@ uv run pytest -q
 ## Architecture
 
 ```
-   browser UI (frontend/, on Vercel)
+   browser UI (ui/, on Vercel)
                        |
             HTTP API (api/app.py)          MCP server (mcp_server/server.py)
                        \                     /        thin typed wrappers, no logic

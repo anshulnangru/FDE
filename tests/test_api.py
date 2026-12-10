@@ -35,7 +35,7 @@ def test_health_needs_no_token_and_reports_readiness(api):
 
 
 def test_backend_serves_no_ui(api):
-    """The UI lives in frontend/ (Vercel); the backend is API only."""
+    """The UI lives in ui/ (Vercel); the backend is API only."""
     c, _, _ = api
     r = c.get("/")
     assert r.status_code == 404 and not r.headers["content-type"].startswith("text/html")
